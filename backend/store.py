@@ -57,8 +57,15 @@ def _read_json(path: Path, default: Any = None) -> Any:
 def _write_json(path: Path, data: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + f".tmp{os.getpid()}")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), "utf-8")
-    tmp.replace(path)
+    try:
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), "utf-8")
+        tmp.replace(path)
+    except BaseException:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
 
 
 def project_dir(project_id: str) -> Path:
@@ -75,7 +82,7 @@ def list_projects() -> list[dict]:
         out: list[dict] = []
         if config.PROJECTS_DIR.is_dir():
             for d in sorted(config.PROJECTS_DIR.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
-                if not d.is_dir():
+                if not is_valid_project_id(d.name) or not d.is_dir():
                     continue
                 data = _read_json(d / "project.json")
                 if isinstance(data, dict) and data.get("id"):
@@ -101,17 +108,79 @@ def save_project(project: dict) -> dict:
         return project
 
 
-def delete_project(project_id: str) -> bool:
+def commit_stems(project: dict, staged: list[tuple[Path, dict]], job=None) -> None:
+    """以 project.json 的原子替换作为提交点，之前不覆盖或删除任何旧音轨。"""
+    with _lock:
+        pid = project["id"]
+        previous = get_project(pid)
+        if not previous:
+            raise RuntimeError("项目已被删除，任务已取消。")
+        directory = project_dir(pid) / "stems"
+        directory.mkdir(exist_ok=True)
+        old = {stem_path(previous, s) for s in previous.get("stems", [])}
+        published: list[Path] = []
+        try:
+            for source, stem in staged:
+                target = directory / Path(stem["rel"]).name
+                while target in old or target.exists():
+                    target = directory / f"{Path(stem['rel']).stem}_{secrets.token_hex(4)}.wav"
+                stem["rel"] = f"stems/{target.name}"
+                source.replace(target)
+                published.append(target)
+            keep = {stem_path(project, s) for s in project["stems"]}
+            save_project(project)
+        except BaseException:
+            for path in published:
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            raise
+
+        # 提交成功后再清理旧版本。文件被播放器占用时仍保留新项目。
+        for path in old - keep:
+            if path.parent != directory:
+                continue
+            try:
+                path.unlink(missing_ok=True)
+            except OSError as exc:
+                if job:
+                    job.log(f"旧音轨暂时无法清理：{path.name}（{exc}）")
+
+
+def pending_deletions() -> list[str]:
+    """只列出已经整体移走、但尚未清理完的项目。"""
+    with _lock:
+        return [
+            path.name.removeprefix(".deleting-")
+            for path in config.PROJECTS_DIR.glob(".deleting-p_*")
+            if is_valid_project_id(path.name.removeprefix(".deleting-")) and path.is_dir()
+        ]
+
+
+def delete_project(project_id: str, pending_only: bool = False) -> bool:
     if not is_valid_project_id(project_id):
         raise ValueError(f"invalid project id: {project_id!r}")
     with _lock:
         d = _safe_project_path(project_id)
-        if d.is_dir():
-            shutil.rmtree(d, ignore_errors=True)
+        # 先在同一卷上整体移走项目。Windows 文件占用导致改名失败时，原目录保持完整。
+        pending = d.with_name(f".deleting-{project_id}")
+        if not pending_only and d.is_dir():
+            try:
+                d.rename(pending)
+            except OSError as exc:
+                raise RuntimeError(f"无法移除项目，请关闭占用文件的程序后重试：{exc}") from exc
         app_state = get_app_state()
-        if app_state.get("active_project_id") == project_id:
+        if not pending_only and app_state.get("active_project_id") == project_id:
             app_state["active_project_id"] = None
             set_app_state(app_state)
+        if pending.is_dir():
+            try:
+                if pending.resolve() != pending:
+                    raise OSError("清理目录指向其他位置")
+                shutil.rmtree(pending)
+            except OSError as exc:
+                raise RuntimeError(f"项目已移出列表，仍有文件未清理：{pending}（{exc}）") from exc
         return True
 
 

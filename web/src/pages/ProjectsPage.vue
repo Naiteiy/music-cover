@@ -57,7 +57,8 @@ async function onDelete(p: Project): Promise<void> {
     await refreshState({ silent: true, force: true })
     toast.success(t('已删除项目「{name}」', { name: p.name }))
   } catch {
-    /* call() already toasted */
+    // 目录已移走但清理失败时，列表也需要反映真实状态。
+    await refreshState({ silent: true, force: true })
   } finally {
     deleting.value = null
   }

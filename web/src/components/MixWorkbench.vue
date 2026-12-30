@@ -57,6 +57,8 @@ const {
   errorCount,
   playableCount,
   audibleCount,
+  exportCount,
+  auditionId,
   soloActive,
   isEffectivelyMuted,
   effectiveGain,
@@ -261,7 +263,7 @@ const exportBlockReason = computed(() => {
     return t('正在加载音频（{done} / {total}），请稍候', { done: tracks.value.length - loadingCount.value, total: tracks.value.length })
   }
   if (exportBusy.value) return t('正在导出，请稍候…')
-  if (audibleCount.value === 0) return t('所有音轨都处于静音状态（或独奏模式下没有可导出音轨），请先取消静音')
+  if (exportCount.value === 0) return t('所有音轨都处于静音状态（或独奏模式下没有可导出音轨），请先取消静音')
   if (!isProject.value && !props.files.length) return t('还没有添加音频文件')
   return ''
 })
@@ -290,7 +292,7 @@ const toneSummaryTitle = computed(() => {
 const saveLocation = computed(() => (isProject.value ? t('项目 exports') : t('工作区 exports')))
 /** v0.2.6: master row 4th line — zh keeps the exact old wording; en is compact so it fits the 192/197px column. */
 const masterSummaryLine1 = computed(() =>
-  t('导出格式 {fmt}·参与导出 {n} / {total} 条', { fmt: format.value.toUpperCase(), n: audibleCount.value, total: tracks.value.length }),
+  t('导出格式 {fmt}·参与导出 {n} / {total} 条', { fmt: format.value.toUpperCase(), n: exportCount.value, total: tracks.value.length }),
 )
 const masterSummaryLine2 = computed(() => t('保存至 {loc}', { loc: saveLocation.value }))
 
@@ -408,21 +410,6 @@ watch(
 
 /* ------------------------------------------------------------ input loading / syncing */
 
-function projectInputs() {
-  if (!props.project) return []
-  return buildProjectTrackInputs(props.project, state.value)
-}
-
-async function reloadProject(): Promise<void> {
-  const seq = ++loadToken
-  if (seq !== loadToken) return
-  exportResult.value = null
-  cancelScrub()
-  fxOpenId.value = null
-  closeEq()
-  await loadInputs(projectInputs())
-}
-
 async function syncFiles(): Promise<void> {
   const seq = loadToken
   const files = props.files || []
@@ -446,16 +433,20 @@ async function syncFiles(): Promise<void> {
 }
 
 watch(
-  () => props.contextKey,
-  (key, old) => {
+  [() => props.contextKey, () => props.project?.stems?.map((s) => s.id).join('|')],
+  ([key], [old]) => {
+    loadToken++
+    exportResult.value = null
+    cancelScrub()
     if (old && key !== old) {
-      exportResult.value = null
-      cancelScrub()
       fxOpenId.value = null
       closeEq()
       tab.value = 'mix'
     }
-    if (isProject.value) void reloadProject()
+    if (isProject.value) {
+      const inputs = props.project ? buildProjectTrackInputs(props.project, state.value) : []
+      void loadInputs(inputs, key === old)
+    }
   },
   { immediate: true },
 )
@@ -564,11 +555,14 @@ function isChannelDefault(t: MixerTrack): boolean {
   )
 }
 function trackPlayingAlone(t: MixerTrack): boolean {
-  return playing.value && t.solo && soloCount.value === 1
+  return playing.value && auditionId.value === t.id
 }
 function trackChip(tr: MixerTrack): { text: string; cls: string } | null {
   if (tr.error) return { text: t('加载失败'), cls: 'badge-danger' }
   if (tr.loading) return { text: t('加载中'), cls: 'badge-info' }
+  if (auditionId.value) return auditionId.value === tr.id
+    ? { text: t('独奏中'), cls: 'badge-accent' }
+    : { text: t('被独奏静音'), cls: 'badge-neutral' }
   if (tr.solo) return { text: t('独奏中'), cls: 'badge-accent' }
   if (tr.muted) return { text: t('已静音'), cls: 'badge-neutral' }
   if (soloActive.value && !tr.solo) return { text: t('被独奏静音'), cls: 'badge-neutral' }
@@ -611,11 +605,15 @@ async function onDeleteTrack(tr: MixerTrack): Promise<void> {
     })
     if (!ok) return
     try {
-      await call('delete_stem', props.projectId, tr.id)
-      if (fxOpenId.value === tr.id) fxOpenId.value = null
-      if (eqPanelId.value === tr.id) closeEq()
-      await removeTrack(tr.id)
+      const pid = props.projectId
+      const removed = await call<boolean>('delete_stem', pid, tr.id)
+      if (removed && props.project?.id === pid) {
+        // 即使随后的工作区刷新失败，也不能把已级联删除的转换轨发给导出任务。
+        const stems = props.project.stems.filter((s) => s.id !== tr.id && s.source_stem_id !== tr.id)
+        await loadInputs(buildProjectTrackInputs({ ...props.project, stems }, state.value), true)
+      }
       await refreshState({ silent: true, force: true })
+      if (!removed) return
       if (!tracks.value.length) onStop()
       toast.success(t('已删除音轨「{label}」', { label: tr.label }))
     } catch {
@@ -741,8 +739,7 @@ async function copyPath(): Promise<void> {
 }
 
 onMounted(() => {
-  if (isProject.value) void reloadProject()
-  else void syncFiles()
+  if (!isProject.value) void syncFiles()
 })
 
 onBeforeUnmount(() => {
@@ -1170,7 +1167,7 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="export-stats">
-              <div class="es-row"><span>{{ t('参与导出') }}</span><span class="num">{{ t('{n} / {total} 条音轨', { n: audibleCount, total: tracks.length }) }}</span></div>
+              <div class="es-row"><span>{{ t('参与导出') }}</span><span class="num">{{ t('{n} / {total} 条音轨', { n: exportCount, total: tracks.length }) }}</span></div>
               <div class="es-row"><span>{{ t('主音量') }}</span><span class="num">{{ formatDb(masterGainDb) }}</span></div>
               <div class="es-row"><span>{{ t('导出时长') }}</span><span class="num">{{ formatDuration(duration) }}</span></div>
               <div class="es-row"><span>{{ t('保存位置') }}</span><span>{{ isProject ? t('项目内 exports 目录') : t('工作区 exports 目录') }}</span></div>

@@ -65,6 +65,8 @@ def load_current(path: Path) -> dict:
         return data
     if not isinstance(disk, dict):
         return data
+    # 安装器只管理引擎路径，保留语言等应用设置。
+    data.update({key: value for key, value in disk.items() if key not in KEYS})
     for key in KEYS:
         if isinstance(disk.get(key), str):
             data[key] = disk[key]

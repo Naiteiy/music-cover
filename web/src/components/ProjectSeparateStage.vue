@@ -125,6 +125,7 @@ watch(hasStems, (now, prev) => {
 
 const runner = useTaskRunner({
   task: 'separate',
+  projectId: () => pid.value,
   onDone(job) {
     const res = (job.result || {}) as { stem_ids?: string[] }
     const n = Array.isArray(res.stem_ids) ? res.stem_ids.length : stems.value.length

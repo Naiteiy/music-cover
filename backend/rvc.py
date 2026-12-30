@@ -1625,12 +1625,18 @@ def convert_task(job, params: dict) -> dict:
     raw_stem_ids = params.get("stem_ids")
     if isinstance(raw_stem_ids, str):
         raw_stem_ids = [raw_stem_ids]
-    stem_ids = [str(s) for s in (raw_stem_ids or []) if s]
+    stem_ids = list(dict.fromkeys(str(s) for s in (raw_stem_ids or []) if s))
     if not stem_ids:
         raise RuntimeError("请选择要转换的人声轨")
 
+    # 整批输出暂存于项目所在卷。任一轨失败都保留上次的全部转换结果。
+    with tempfile.TemporaryDirectory(dir=project_dir, prefix=".tmp_convert_", ignore_cleanup_errors=True) as stage:
+        return _convert_stems(job, params, project, project_dir, stem_ids, Path(stage))
+
+
+def _convert_stems(job, params: dict, project: dict, project_dir: Path, stem_ids: list[str], stage: Path) -> dict:
+    staged = []
     setup = _resolve_conversion_setup(params)
-    model = setup["model"]
     model_id = setup["model_id"]
     model_name = setup["model_name"]
     checkpoint_id = setup["checkpoint_id"]
@@ -1646,8 +1652,6 @@ def convert_task(job, params: dict) -> dict:
 
     rvc_dir, _rvc_py, _root = require_rvc_env()
     ensure_disk_space(project_dir, 200, "音色转换")
-    stems_dir = project_dir / "stems"
-    stems_dir.mkdir(parents=True, exist_ok=True)
 
     de_requested = bool(setup["de_electric"])
     de_segments_total = 0
@@ -1674,7 +1678,6 @@ def convert_task(job, params: dict) -> dict:
             raise RuntimeError(f"源音轨文件已丢失：{src_label}（{sid}）")
         src_safe = re.sub(r"[^A-Za-z0-9_-]+", "_", sid).strip("_")[:24] or "src"
         final_rel = f"stems/converted_{src_safe}_{slug}_{ckpt_short}.wav"
-        final_path = project_dir / final_rel
         base_progress = 5.0 + (idx / total) * 88.0
 
         # Replacement rule (CONTRACT §4 + PRODUCT “转换记录”): the same source
@@ -1685,10 +1688,7 @@ def convert_task(job, params: dict) -> dict:
             s
             for s in list(project.get("stems", []))
             if s.get("kind") == "converted"
-            and (
-                (s.get("source_stem_id") == sid and s.get("model_id") == model_id)
-                or s.get("rel") == final_rel
-            )
+            and s.get("source_stem_id") == sid and s.get("model_id") == model_id
         ]
         if stale:
             job.log(
@@ -1704,16 +1704,9 @@ def convert_task(job, params: dict) -> dict:
             f"转换：{src_label}（{src_stem.get('duration') or '?'}s）→ {model_name} / {ckpt['label']}"
             f"（pitch={pitch}, f0={f0_method}, index_rate={index_rate}, protect={protect}）"
         )
-        config.LOGS_DIR.mkdir(parents=True, exist_ok=True)
-        tmp_raw = config.LOGS_DIR / f"convert_{job.id}_{idx}_{src_safe}.raw.wav"
-        tmp_final = config.LOGS_DIR / f"convert_{job.id}_{idx}_{src_safe}.44k.wav"
+        tmp_raw = stage / f"{idx}.raw.wav"
+        tmp_final = stage / f"{idx}.44k.wav"
         try:
-            for tmp in (tmp_raw, tmp_final):
-                try:
-                    if tmp.is_file():
-                        tmp.unlink()
-                except OSError:
-                    pass
             res = run_applio(
                 infer_args(
                     src_path,
@@ -1790,41 +1783,19 @@ def convert_task(job, params: dict) -> dict:
                 )
                 if not m_res.get("ok"):
                     muffle_errors.append(f"{src_label}: {m_res.get('error') or '去闷失败'}")
-            # The new audio is ready: only now delete the old stem(s)/file(s) and
-            # atomically move the fresh WAV into stems/.  A failure above leaves the
-            # previous conversion (and project.json) untouched.
-            for old in stale:
-                old_path = store.stem_path(project, old)
-                try:
-                    if old_path.is_file() and old_path.resolve() != tmp_final.resolve():
-                        old_path.unlink()
-                except OSError:
-                    pass
-                store.remove_stem(project, old["id"], delete_file=False)
-            try:
-                if final_path.is_file():
-                    final_path.unlink()
-            except OSError:
-                pass
-            try:
-                os.replace(tmp_final, final_path)
-            except OSError:
-                shutil.move(str(tmp_final), str(final_path))
         finally:
-            for tmp in (tmp_raw, tmp_final):
-                try:
-                    if tmp.is_file():
-                        tmp.unlink()
-                except OSError:
-                    pass
+            try:
+                tmp_raw.unlink(missing_ok=True)
+            except OSError:
+                pass  # 整批结束时由 TemporaryDirectory 再次清理
 
-        if not _is_nonempty_file(final_path):
-            raise RuntimeError(f"RVC 音色转换失败：未生成最终文件（{src_label}）")
-        info = media_info(final_path)
+        for old in stale:
+            store.remove_stem(project, old["id"], delete_file=False)
+        info = media_info(tmp_final)
         duration = round(float(info.get("duration") or 0.0), 3)
         if duration <= 0:
             raise RuntimeError(f"RVC 音色转换失败：输出音频无法解码（{src_label}）")
-        rms = _wav_rms(final_path)
+        rms = _wav_rms(tmp_final)
         if rms is not None and rms < 1e-4:
             job.log(f"警告：转换结果音量极低（RMS={rms:.6f}），请检查源音轨或模型")
         # v0.2.1 naming: the converted track is labelled with the VOICE name only
@@ -1843,12 +1814,14 @@ def convert_task(job, params: dict) -> dict:
             checkpoint_id=checkpoint_id,
             model_label=model_name,
         )
-        store.save_project(project)
+        staged.append((tmp_final, new_stem))
         converted_ids.append(new_stem["id"])
-        job.log(f"转换完成：{final_rel}（{duration:.2f}s）")
         job.report(progress=base_progress + 88.0 / total, stage="RVC 音色转换", message=f"已完成 {idx + 1}/{total}")
 
     job.report(progress=99, stage="RVC 音色转换", message="保存项目")
+    store.commit_stems(project, staged, job)
+    for _, stem in staged:
+        job.log(f"转换完成：{stem['rel']}（{stem['duration']:.2f}s）")
     job.report(progress=100, stage="RVC 音色转换", message=f"转换完成（{len(converted_ids)} 条）")
     result: dict = {"converted_stem_ids": converted_ids, "de_electric": False, "de_muffle": False}
     if de_requested:

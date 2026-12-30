@@ -203,6 +203,7 @@ export function buildReverbIR(ctx: AudioContext): AudioBuffer {
 export function useMixerEngine() {
   const tracks = ref<MixerTrack[]>([])
   const playing = ref(false)
+  const auditionId = ref<string | null>(null)
   const position = ref(0)
   const masterGainDb = ref(0)
   const loadingSlow = ref(false)
@@ -233,8 +234,12 @@ export function useMixerEngine() {
   const soloActive = computed(() => tracks.value.some((t) => t.solo))
   const audioReady = computed(() => tracks.value.length > 0 && !loadingAny.value && playableCount.value > 0)
 
-  function isEffectivelyMuted(t: MixerTrack): boolean {
+  function mutedInMix(t: MixerTrack): boolean {
     return t.muted || (soloActive.value && !t.solo)
+  }
+
+  function isEffectivelyMuted(t: MixerTrack): boolean {
+    return auditionId.value ? t.id !== auditionId.value : mutedInMix(t)
   }
 
   function effectiveGain(t: MixerTrack): number {
@@ -243,6 +248,7 @@ export function useMixerEngine() {
   }
 
   const audibleCount = computed(() => tracks.value.filter((t) => !isEffectivelyMuted(t)).length)
+  const exportCount = computed(() => tracks.value.filter((t) => !mutedInMix(t)).length)
 
   function findTrack(id: string): MixerTrack | undefined {
     return tracks.value.find((t) => t.id === id)
@@ -311,10 +317,12 @@ export function useMixerEngine() {
   function tick(): void {
     if (!playing.value || !ctx) return
     const pos = startOffset + (ctx.currentTime - startedAt)
-    if (pos >= duration.value - 0.005) {
-      position.value = duration.value
+    const end = (auditionId.value && findTrack(auditionId.value)?.buffer?.duration) || duration.value
+    if (pos >= end - 0.005) {
+      position.value = end
       stopNodes()
       playing.value = false
+      auditionId.value = null
       return
     }
     position.value = Math.max(0, pos)
@@ -410,6 +418,7 @@ export function useMixerEngine() {
     }
     if (scheduled === 0) {
       playing.value = false
+      auditionId.value = null
       position.value = 0
       return
     }
@@ -440,6 +449,7 @@ export function useMixerEngine() {
   }
 
   function pause(): void {
+    auditionId.value = null
     if (!playing.value || !ctx) return
     const pos = clamp(startOffset + (ctx.currentTime - startedAt), 0, duration.value)
     stopNodes()
@@ -448,6 +458,7 @@ export function useMixerEngine() {
   }
 
   function stop(): void {
+    auditionId.value = null
     stopNodes()
     playing.value = false
     position.value = 0
@@ -567,20 +578,33 @@ export function useMixerEngine() {
     if (n > 0) await Promise.all(Array.from({ length: n }, () => worker()))
   }
 
-  /** Replace all tracks and load their audio (stops playback first). */
-  async function loadInputs(inputs: MixerTrackInput[]): Promise<void> {
-    const seq = ++loadSeq
+  /** 同一项目刷新时按 ID 复用音频、在途加载和混音参数。切换项目才重建所有轨道。 */
+  async function loadInputs(inputs: MixerTrackInput[], preserve = false): Promise<void> {
+    const seq = preserve ? loadSeq : ++loadSeq
+    const existing = new Map(preserve ? tracks.value.map((tr) => [tr.id, tr] as const) : [])
     stop()
     clearSlowTimer()
-    tracks.value = []
     inputsById.clear()
-    if (!inputs.length) return
-    for (const input of inputs) inputsById.set(input.id, input)
-    tracks.value = inputs.map(makeTrack)
-    await runLoadQueue(inputs.map((i) => i.id), seq)
+    const fresh: string[] = []
+    tracks.value = inputs.map((input) => {
+      inputsById.set(input.id, input)
+      const tr = existing.get(input.id)
+      if (!tr) {
+        fresh.push(input.id)
+        return makeTrack(input)
+      }
+      tr.label = input.label
+      tr.subtitle = input.subtitle || ''
+      tr.hasConverted = !!input.hasConverted
+      if (tr.muted === tr.defaultMuted) tr.muted = !!input.defaultMuted
+      tr.defaultMuted = !!input.defaultMuted
+      return tr
+    })
+    if (!fresh.length) return
+    await runLoadQueue(fresh, seq)
     if (seq !== loadSeq || disposed) return
     clearSlowTimer()
-    const failed = tracks.value.filter((t) => t.error)
+    const failed = tracks.value.filter((t) => t.error && fresh.includes(t.id))
     if (failed.length) {
       toast.warning(
         t('{n} 条音轨加载失败，其余音轨可正常播放与导出', { n: failed.length }),
@@ -630,6 +654,7 @@ export function useMixerEngine() {
   async function removeTrack(id: string): Promise<void> {
     const idx = tracks.value.findIndex((t) => t.id === id)
     if (idx < 0) return
+    if (auditionId.value === id) pause()
     let resumeAt = position.value
     const wasPlaying = playing.value
     if (wasPlaying && ctx) {
@@ -711,33 +736,30 @@ export function useMixerEngine() {
   function toggleMute(id: string): void {
     const t = findTrack(id)
     if (!t) return
+    auditionId.value = null
     t.muted = !t.muted
   }
 
   function toggleSolo(id: string): void {
     const t = findTrack(id)
     if (!t) return
+    auditionId.value = null
     t.solo = !t.solo
   }
 
-  /** Per-track play button: solo just this track and start/resume playback. */
+  /** 试听只切换监听目标，不写入静音、独奏或导出设置。 */
   async function toggleTrackPlay(id: string): Promise<void> {
     const t = findTrack(id)
-    if (!t || t.loading || t.error) return
-    if (playing.value && t.solo && tracks.value.filter((x) => x.solo).length === 1) {
+    if (!t?.buffer || t.error || loadingAny.value) return
+    if (playing.value && auditionId.value === id) {
       pause()
       return
     }
-    for (const x of tracks.value) x.solo = x.id === id
-    if (playing.value) {
-      applyLive()
-      // If this track is shorter than the current position, restart from 0.
-      const total = duration.value
-      const trackDur = t.buffer?.duration || t.duration || total
-      if (position.value >= trackDur - 0.05) await seekTo(0)
-    } else {
-      await play()
-    }
+    auditionId.value = id
+    if (position.value >= t.buffer.duration - 0.05) await seekTo(0)
+    if (playing.value) applyLive()
+    else await play()
+    if (!playing.value) auditionId.value = null
   }
 
   function resetTrack(id: string): void {
@@ -760,8 +782,7 @@ export function useMixerEngine() {
       id: t.id,
       gain_db: Math.round(t.gainDb * 10) / 10,
       pan: Math.round(t.pan * 100) / 100,
-      // Solo is honoured on export: non-solo tracks are exported muted (what you hear is what you get).
-      muted: t.muted || (soloActive.value && !t.solo),
+      muted: mutedInMix(t),
       brightness_db: Math.round(clamp(t.brightnessDb, BRIGHTNESS_MIN, BRIGHTNESS_MAX) * 10) / 10,
       wet: Math.round(clamp(t.wet, WET_MIN, WET_MAX) * 1000) / 1000,
       eq_bands_db: (t.eqBands || zeroEqBands()).map((v) => Math.round(clamp(v, EQ_MIN, EQ_MAX) * 10) / 10),
@@ -827,6 +848,8 @@ export function useMixerEngine() {
     errorCount,
     playableCount,
     audibleCount,
+    exportCount,
+    auditionId,
     soloActive,
     audioReady,
     isEffectivelyMuted,

@@ -6,6 +6,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { t, tm } from '@/lib/i18n'
+import { runningJobCount } from '@/lib/job-center'
 import {
   app,
   loadRuntime,
@@ -92,7 +93,7 @@ async function onCopy(): Promise<void> {
 }
 
 function onRun(): void {
-  if (setup.active) return
+  if (setup.active || runningJobCount()) return
   void runSetup()
 }
 
@@ -182,7 +183,7 @@ onMounted(() => {
     </div>
 
     <div class="rt-actions">
-      <button type="button" class="btn btn-primary" :disabled="setup.active || runtimeLoading || checking" :title="t('安装 Python / UVR / Applio / FFmpeg 并自动下载缺失模型（约 1.5 GB；RVC 预训练约 780 MB）')" data-testid="runtime-setup-run" @click="onRun">
+      <button type="button" class="btn btn-primary" :disabled="setup.active || runtimeLoading || checking || runningJobCount() > 0" :title="runningJobCount() ? t('有后台任务正在运行或排队，请等待完成后再安装。') : t('安装 Python / UVR / Applio / FFmpeg 并自动下载缺失模型（约 1.5 GB；RVC 预训练约 780 MB）')" data-testid="runtime-setup-run" @click="onRun">
         <span v-if="setup.active" class="spinner" />
         <AppIcon v-else name="zap" :size="15" />
         {{ setup.active ? t('正在安装 / 修复…') : t('安装 / 修复运行环境') }}

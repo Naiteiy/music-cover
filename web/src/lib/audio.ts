@@ -13,6 +13,7 @@ import type { AudioPayload } from './types'
 const MAX_PAYLOAD_ENTRIES = 16
 
 const payloads = new Map<string, AudioPayload>()
+const pendingStems = new Map<string, Promise<AudioPayload>>()
 let audioCtx: AudioContext | null = null
 
 export function getAudioContext(): AudioContext {
@@ -100,18 +101,21 @@ export async function loadStemPayload(pid: string, sid: string, opts: { force?: 
   if (!opts.force) {
     const hit = peek(key)
     if (hit) return hit
+    const pending = pendingStems.get(key)
+    if (pending) return pending
   }
-  let raw: unknown
+  const pending = callSilent<unknown>('audio', [pid, sid], { timeoutMs: 120_000 }).then((raw) => {
+    if (!raw) throw new Error(t('音频数据为空，文件可能已丢失'))
+    return normalizePayload(raw)
+  })
+  pendingStems.set(key, pending)
   try {
-    raw = await callSilent<unknown>('audio', [pid, sid], { timeoutMs: 120_000 })
-  } catch (err) {
-    // callSilent rejects with a humanized BridgeError; enrich with context.
-    throw new Error(err instanceof Error ? err.message : t('音频加载失败'))
+    const payload = await pending
+    if (pendingStems.get(key) === pending) remember(key, payload)
+    return payload
+  } finally {
+    if (pendingStems.get(key) === pending) pendingStems.delete(key)
   }
-  if (!raw) throw new Error(t('音频数据为空，文件可能已丢失'))
-  const payload = normalizePayload(raw)
-  remember(key, payload)
-  return payload
 }
 
 /** Fetch (or reuse) a checkpoint preview. Resolves null when the checkpoint has no preview. */
@@ -138,6 +142,7 @@ export function dropPayload(key: string): void {
 }
 
 export function dropStemPayload(pid: string, sid: string): void {
+  pendingStems.delete(stemKey(pid, sid))
   payloads.delete(stemKey(pid, sid))
 }
 
@@ -182,6 +187,9 @@ export function dropToolAudio(): void {
 export function clearProjectAudio(pid: string | null | undefined): void {
   if (!pid) return
   const prefix = `stem:${pid}:`
+  for (const key of pendingStems.keys()) {
+    if (key.startsWith(prefix)) pendingStems.delete(key)
+  }
   for (const key of Array.from(payloads.keys())) {
     if (key.startsWith(prefix)) payloads.delete(key)
   }
@@ -194,6 +202,7 @@ export function clearCheckpointAudio(): void {
 }
 
 export function clearAllAudio(): void {
+  pendingStems.clear()
   payloads.clear()
 }
 

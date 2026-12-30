@@ -25,6 +25,12 @@ class Job:
         self.id = job_id
         self.task = task
         self.params = params or {}
+        # 仅公开任务归属，避免将文件路径等完整参数发给任务列表。
+        self.scope = {
+            "project_id": self.params.get("project_id"),
+            "model_id": self.params.get("model_id"),
+            "ephemeral": bool(self.params.get("ephemeral")),
+        }
         self.status = "queued"
         self.progress = 0.0
         self.stage = ""
@@ -65,6 +71,7 @@ class Job:
             return {
                 "id": self.id,
                 "task": self.task,
+                **self.scope,
                 "status": self.status,
                 "progress": round(self.progress, 1),
                 "stage": self.stage,
@@ -82,6 +89,7 @@ def _summary(job: Job) -> dict:
         return {
             "id": job.id,
             "task": job.task,
+            **job.scope,
             "status": job.status,
             "progress": round(job.progress, 1),
             "stage": job.stage,
@@ -177,8 +185,11 @@ class JobManager:
                     hits.append(job.id)
         return list(dict.fromkeys(hits))
 
-    def list(self, limit: int = 20) -> list[dict]:
+    def list(self, limit: int = 20, active_only: bool = False) -> list[dict]:
         with self._lock:
-            ids = self._order[-int(limit):]
+            # 长任务可能早于最近的几十条记录，不应被历史窗口截断。
+            ids = self._order if active_only else self._order[-int(limit):]
             jobs = [self._jobs[i] for i in ids if i in self._jobs]
+            if active_only:
+                jobs = [j for j in jobs if j.status in ("queued", "running")]
         return [_summary(j) for j in reversed(jobs)]

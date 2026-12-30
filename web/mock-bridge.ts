@@ -775,6 +775,9 @@ export function installMockBridge(options: MockOptions = {}): void {
     return {
       id: j.id,
       task: j.task,
+      project_id: j.project_id,
+      model_id: j.model_id,
+      ephemeral: j.ephemeral,
       status: j.status,
       progress: j.progress,
       stage: j.stage,
@@ -807,6 +810,9 @@ export function installMockBridge(options: MockOptions = {}): void {
     const j: Job = {
       id,
       task,
+      project_id: typeof params.project_id === 'string' ? params.project_id : null,
+      model_id: typeof params.model_id === 'string' ? params.model_id : null,
+      ephemeral: !!params.ephemeral,
       status: 'queued',
       progress: 0,
       stage: '排队中',
@@ -1642,7 +1648,8 @@ export function installMockBridge(options: MockOptions = {}): void {
       if (!j) throw new Error('任务记录不存在或已过期（应用可能已重启）')
       return clone(j)
     },
-    async jobs(limit = 30): Promise<JobSummary[]> {
+    async jobs(limit = 30, activeOnly = false): Promise<JobSummary[]> {
+      if (activeOnly) return jobs.filter((j) => j.status === 'queued' || j.status === 'running').map(summary)
       return jobs.slice(0, Math.max(1, Number(limit) || 30)).map(summary)
     },
     async audio(pid: string, sid: string): Promise<AudioPayload> {
@@ -1672,7 +1679,8 @@ export function installMockBridge(options: MockOptions = {}): void {
       }
       return { path }
     },
-    async delete_project(pid: string): Promise<{ ok: boolean; deleted: string }> {
+    async delete_project(pid: string, pendingOnly = false): Promise<{ ok: boolean; deleted: string }> {
+      if (pendingOnly) return { ok: true, deleted: pid }
       const p = findProject(pid)
       if (!p) throw new Error('项目不存在或已被删除')
       if (hasRunningForProject(pid)) throw new Error('该项目有任务正在运行，请等待完成后再试')

@@ -11,7 +11,7 @@ import { callSilent } from './bridge'
 import { taskLabel } from './derived'
 import { humanizeError } from './errors'
 import { t, tm } from './i18n'
-import { refreshState } from './store'
+import { refreshState, setup } from './store'
 import { toast } from './toast'
 import type { Job, JobSummary } from './types'
 
@@ -78,6 +78,7 @@ function detectTransitions(next: JobSummary[]): void {
 }
 
 export async function refreshJobs(): Promise<void> {
+  if (setup.active) return
   if (refreshing) {
     refreshAgain = true
     return
@@ -113,6 +114,7 @@ export async function refreshJobs(): Promise<void> {
 }
 
 export async function refreshExpanded(): Promise<void> {
+  if (setup.active) return
   const id = jobCenter.expandedId
   if (!id) return
   jobCenter.expandedLoading = true

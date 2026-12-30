@@ -15,9 +15,9 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import subprocess
 import tarfile
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -425,6 +425,42 @@ def _extract(archive: Path, dest: Path, kind: str) -> None:
             zf.extractall(dest)
 
 
+def _archive_model(dep: dict, root: Path) -> Path | None:
+    """下载器与运行时按同一规则识别模型，不能用目录非空代替。"""
+    if dep.get("id") == "diarization.segmentation":
+        from .diarization import _seg_model_path
+
+        return _seg_model_path(root)
+    marker = root / dep["marker"]
+    return marker if marker.is_file() and marker.stat().st_size else None
+
+
+def _install_archive(dep: dict, url: str, job, label: str, retries: int) -> bool:
+    dest = Path(dep["dest"])
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+        archive = Path(tmp) / "archive"
+        if not _download_to(url, archive, job, label, retries=retries):
+            return False
+        stage = Path(tmp) / "extracted"
+        _extract(archive, stage, dep["kind"])
+        if dep.get("marker"):
+            model = _archive_model(dep, stage)
+            if model is None or not model.resolve().is_relative_to(stage.resolve()):
+                raise RuntimeError(f"压缩包缺少有效模型文件：{dep['marker']}")
+            # 仅发布运行时使用的模型，保留原目录中用户已有的其他文件。
+            target = dest / dep["marker"]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(model, target)
+            return _archive_model(dep, dest) is not None
+        if not any(stage.iterdir()):
+            raise RuntimeError("压缩包未包含文件")
+        if dest.is_dir():
+            dest.rmdir()  # 仅替换空目录
+        os.replace(stage, dest)
+        return True
+
+
 def download_missing(job) -> list[str]:
     """Download every missing required dependency; return the downloaded ids.
 
@@ -454,13 +490,12 @@ def download_missing(job) -> list[str]:
         label = dep.get("label", dep_id)
         dest = Path(dep["dest"])
         kind = dep.get("kind", "file")
-        marker = dep.get("marker")
-        if kind != "file":
-            installed = dest.is_dir() and any(dest.iterdir())
-            if marker:
-                installed = (dest / marker).exists() or installed
-        else:
+        if kind == "file":
             installed = dest.is_file() and dest.stat().st_size > 0
+        elif dep.get("marker"):
+            installed = _archive_model(dep, dest) is not None
+        else:
+            installed = dest.is_dir() and any(dest.iterdir())
         if installed:
             continue
         job.report(progress=i * 100 / total, stage="下载依赖", message=f"准备下载 {label}")
@@ -482,20 +517,13 @@ def download_missing(job) -> list[str]:
                     ok_source = source
                     break
             else:
-                tmpdir = dest.parent / f".tmp_{dep_id.replace('.', '_')}"
-                shutil.rmtree(tmpdir, ignore_errors=True)
-                tmpdir.mkdir(parents=True, exist_ok=True)
-                archive = tmpdir / "archive"
-                if _download_to(url, archive, job, label, retries=url_retries):
-                    try:
-                        _extract(archive, dest, kind)
+                try:
+                    if _install_archive(dep, url, job, label, url_retries):
                         ok = True
                         ok_source = source
-                    except Exception as exc:  # noqa: BLE001
-                        job.log(f"解压失败（来源：{source}）: {exc}")
-                shutil.rmtree(tmpdir, ignore_errors=True)
-                if ok:
-                    break
+                        break
+                except Exception as exc:  # noqa: BLE001
+                    job.log(f"解压失败（来源：{source}）: {exc}")
         if ok:
             done.append(dep_id)
             job.log(f"完成: {label}（来源：{ok_source}）")

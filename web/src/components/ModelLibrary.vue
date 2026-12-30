@@ -96,6 +96,7 @@ const importOpen = ref(false)
 
 const previewRunner = useTaskRunner({
   task: 'preview_checkpoints',
+  projectId: () => props.previewRef?.project_id,
   onDone(job) {
     previewTarget.value = null
     const res = (job.result || {}) as { previews?: unknown[] }
@@ -206,7 +207,11 @@ function previewParams(modelId: string, refOverride?: PreviewRef): Record<string
       params.project_id = ref.project_id
       params.stem_id = ref.stem_id
     }
-    if (ref.path) params.path = ref.path
+    if (ref.path) {
+      params.path = ref.path
+      // 导入模型后自动生成试听时使用指定文件，但仍属于当前项目。
+      if (props.previewRef?.project_id) params.project_id = props.previewRef.project_id
+    }
   }
   return params
 }

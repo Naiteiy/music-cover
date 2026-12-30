@@ -581,6 +581,7 @@ watch(activeTab, () => {
 
 const convertRunner = useTaskRunner({
   task: 'convert',
+  projectId: () => pid.value,
   onDone(job) {
     const res = (job.result || {}) as Record<string, unknown> & { converted_stem_ids?: string[] }
     const ids = Array.isArray(res.converted_stem_ids) ? res.converted_stem_ids : []

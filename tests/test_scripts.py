@@ -114,6 +114,8 @@ class ScriptsTest(H.QATestCase):
 
     # ------------------------------------------------------------------ 04
     def test_04_windows_scripts_static(self):
+        self.assertTrue((SCRIPTS / "setup_windows.ps1").read_bytes().startswith(b"\xef\xbb\xbf"),
+                        "Windows PowerShell 5.1 需要 UTF-8 BOM 才能正确读取中文脚本")
         ps = _read(SCRIPTS / "setup_windows.ps1")
         self.assertRegex(ps, r"(?im)^\s*param\s*\(", "setup_windows.ps1 should declare a param() block")
         for token in ("-EnginesDir", "$EnginesDir", "-Yes", "MUSIC_COVER_ENGINES_DIR", "requirements.txt", "psutil"):
@@ -122,8 +124,8 @@ class ScriptsTest(H.QATestCase):
         self.assertIn("$WithModels", ps)
         # issue #1 (v0.2.3): model download failure non-fatal (Warning + continue), help documents install-with-models
         self.assertIn("未全部完成（可在应用「设置 → 缺失依赖」一键重试）", ps)
-        self.assertRegex(ps, r'Warning "模型下载未全部成功')
-        self.assertRegex(ps, r'Warning "无法下载模型')
+        self.assertIn('Write-Warning "模型下载未全部成功', ps)
+        self.assertIn('Write-Warning "无法下载模型', ps)
         self.assertNotIn('throw "模型下载未全部成功', ps, "setup_windows.ps1 must not throw when model download fails")
         self.assertNotIn('throw "无法下载模型', ps, "setup_windows.ps1 must not throw when no interpreter for models")
         self.assertIn("约 1.5 GB", ps)
@@ -305,8 +307,8 @@ class ScriptsTest(H.QATestCase):
         self.assertIn("[switch]$WithModels", win)
         self.assertIn('$ModelsState = "未全部完成（可在应用「设置 → 缺失依赖」一键重试）"', win)
         self.assertIn('$ModelsState = "下载完成（缺失项已安装）"', win)
-        self.assertRegex(win, r'Warning "模型下载未全部成功（运行环境已就绪，安装继续）')
-        self.assertRegex(win, r'Warning "无法下载模型：找不到可用的 Python 解释器；运行环境安装继续')
+        self.assertIn('Write-Warning "模型下载未全部成功（运行环境已就绪，安装继续）', win)
+        self.assertIn('Write-Warning "无法下载模型：找不到可用的 Python 解释器；运行环境安装继续', win)
         self.assertNotIn('throw "模型下载未全部成功', win)
         self.assertNotIn('throw "无法下载模型', win)
         self.assertIn("约 1.5 GB", win)

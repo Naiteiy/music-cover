@@ -35,7 +35,7 @@ const MAX_SETUP_TAIL_BUFFER = 64000
 // 打包产物同时由 productName 决定 .app 名、可执行名与 Info.plist。
 app.setName(APP_NAME)
 
-/** 与 backend/rpc_server.py ALLOWED_METHODS 保持一致。 */
+/** 渲染进程可调用的后端方法。prepare_setup 仅供主进程使用。 */
 const BACKEND_METHODS = new Set([
   'ping', 'get_state', 'submit', 'job', 'jobs', 'audio', 'checkpoint_audio', 'save_upload',
   'delete_project', 'delete_stem', 'set_active_project', 'set_active_checkpoint', 'delete_model',
@@ -660,8 +660,13 @@ async function requestRpc(method, args) {
     const t = typeof value
     if (t === 'function' || t === 'symbol' || t === 'bigint') throw new Error('后端调用参数无法序列化')
   }
+  if (setupState === 'running') throw new Error('运行环境安装已在进行中，请稍候。')
   await startRpc()
-  const child = rpcChild
+  if (setupState === 'running') throw new Error('运行环境安装已在进行中，请稍候。')
+  return sendRpc(rpcChild, method, args)
+}
+
+function sendRpc(child, method, args, timeout = RPC_TIMEOUT_MS) {
   if (!child || !child.stdin || child.stdin.destroyed) {
     throw new Error('Python 后端未就绪，请稍后重试')
   }
@@ -676,9 +681,9 @@ async function requestRpc(method, args) {
     const timer = setTimeout(() => {
       if (rpcPending.has(id)) {
         rpcPending.delete(id)
-        reject(new Error(`后端请求超时：${method}（${Math.round(RPC_TIMEOUT_MS / 1000)} 秒）`))
+        reject(new Error(`后端请求超时：${method}（${Math.round(timeout / 1000)} 秒）`))
       }
-    }, RPC_TIMEOUT_MS)
+    }, timeout)
     if (typeof timer.unref === 'function') timer.unref()
     rpcPending.set(id, { resolve, reject, timer, method })
     try {
@@ -738,6 +743,25 @@ async function runSetup() {
   if (!fs.existsSync(SETUP_SCRIPT)) {
     return { started: false, message: `找不到安装脚本：${SETUP_SCRIPT}` }
   }
+  // 在首个 await 前拦住新 RPC，避免检查和停机之间又提交任务或拉起后端。
+  const busy = { started: false, busy: true, message: '有后台任务正在运行或排队，请等待完成后再安装。' }
+  const reads = new Set(['ping', 'job', 'jobs', 'get_state', 'get_project', 'audio', 'audio_file', 'checkpoint_audio', 'project_cover'])
+  if ([...rpcPending.values()].some(({ method }) => !reads.has(method))) return busy
+  const previous = setupState
+  setupState = 'running'
+  if (rpcChild) {
+    try {
+      const ready = await sendRpc(rpcChild, 'prepare_setup', [], 10000)
+      if (ready !== true) {
+        setupState = previous
+        return busy
+      }
+      await terminateRpc()
+    } catch (err) {
+      setupState = previous
+      return { started: false, message: '无法安全停止后端，已取消安装：' + errMessage(err) }
+    }
+  }
   try {
     fs.mkdirSync(LOGS_DIR, { recursive: true })
     fs.writeFileSync(setupLogPath(), '')
@@ -759,19 +783,10 @@ async function runSetup() {
     args = [SETUP_SCRIPT, '--engines-dir', ENGINES_DIR, '--yes', '--with-models']
   }
   args = args.concat(extra)
-  setupState = 'running'
   setupTail = ''
   const quoted = args.map((a) => (/[\s"'\\]/.test(a) ? JSON.stringify(a) : a)).join(' ')
   appendSetupLog(`[electron] 运行环境安装开始 ${new Date().toISOString()}\n[electron] ${cmd} ${quoted}\n\n`)
 
-  // 安装/修复前先停掉正在运行的后端，避免占用 venv 文件（完成后下次 RPC 会惰性拉起新环境）。
-  if (rpcChild) {
-    try {
-      await terminateRpc()
-    } catch (_err) {
-      /* ignore */
-    }
-  }
   const env = childEnv()
   env.MUSIC_COVER_NONINTERACTIVE = '1'
   env.MUSIC_COVER_ENGINES_DIR = ENGINES_DIR

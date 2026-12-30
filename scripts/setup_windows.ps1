@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   MusicCover Studio - Windows 一键安装脚本（PowerShell 5.1+，Windows 10/11）
 
@@ -44,6 +44,7 @@
 [CmdletBinding()]
 param(
     [string]$EnginesDir = "",
+    [string]$WorkspaceDir = "",
     [switch]$WithModels,
     [switch]$Update,
     [switch]$UpdateApplio,
@@ -70,6 +71,7 @@ MusicCover Studio · Windows 一键安装（PowerShell 5.1+）
 
 选项：
   -EnginesDir <dir>        引擎安装目录（默认 <repo>\engines；Electron 打包版传 <userData>\engines）
+  -WorkspaceDir <dir>      工作区目录（默认读取 MUSIC_COVER_DATA 或使用 <repo>\workspace）
   -WithModels              安装完成后立即下载缺失模型（约 1.5 GB；Electron 安装/修复默认启用；
                            下载失败不会中止安装，可在应用「设置 → 缺失依赖」一键重试）
   -Update                  强制同步已有 venv 的依赖（默认健康则跳过）
@@ -153,6 +155,7 @@ $RvcDir   = Join-Path $Engines "Applio"
 $RvcPy    = Join-Path $RvcDir ".venv\Scripts\python.exe"
 $ApplioRepo = if ($env:APPLIO_REPO) { $env:APPLIO_REPO } else { "https://github.com/IAHispano/Applio.git" }
 $PySpec   = if ($env:MUSIC_COVER_PYTHON_VERSION) { $env:MUSIC_COVER_PYTHON_VERSION } else { "3.12" }
+if ($WorkspaceDir) { $env:MUSIC_COVER_DATA = $WorkspaceDir }
 $Workspace = if ($env:MUSIC_COVER_DATA) { $env:MUSIC_COVER_DATA } else { Join-Path $Root "workspace" }
 
 if (-not $env:UV_HTTP_TIMEOUT) { $env:UV_HTTP_TIMEOUT = "300" }
@@ -538,14 +541,14 @@ if ($WithModels) {
     # issue #1（v0.2.3）：模型下载是「尽力而为」——失败只 Warning 并继续，运行环境安装仍成功（退出码 0），
     # 缺失模型可在应用「设置 → 缺失依赖」一键重试（无需重装运行环境）。
     if (-not $SettingsPyForModels) {
-        Warning "无法下载模型：找不到可用的 Python 解释器；运行环境安装继续。可稍后在应用「设置 → 缺失依赖」一键重试。"
+        Write-Warning "无法下载模型：找不到可用的 Python 解释器；运行环境安装继续。可稍后在应用「设置 → 缺失依赖」一键重试。"
         $ModelsState = "未全部完成（可在应用「设置 → 缺失依赖」一键重试）"
     } else {
         Info "运行 scripts\download_models.py 下载缺失模型（UVR / RVC 预训练 / 多人声，合计约 1.5 GB）..."
         Info "如网络慢或失败：设置代理后重试，或稍后在应用「设置 → 缺失依赖」一键重试（下载失败不会中止安装）。"
         & $SettingsPyForModels (Join-Path $Root "scripts\download_models.py")
         if ($LASTEXITCODE -ne 0) {
-            Warning "模型下载未全部成功（运行环境已就绪，安装继续）。可稍后在应用「设置 → 缺失依赖」一键重试，或设置代理后运行：& '$SettingsPyForModels' scripts\download_models.py"
+            Write-Warning "模型下载未全部成功（运行环境已就绪，安装继续）。可稍后在应用「设置 → 缺失依赖」一键重试，或设置代理后运行：& '$SettingsPyForModels' scripts\download_models.py"
             $ModelsState = "未全部完成（可在应用「设置 → 缺失依赖」一键重试）"
         } else {
             $ModelsState = "下载完成（缺失项已安装）"

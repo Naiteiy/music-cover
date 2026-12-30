@@ -34,6 +34,7 @@ import type { AppSettings, DepItem } from '@/lib/types'
 const refreshing = ref(false)
 const opening = ref(false)
 const cleaningTemp = ref(false)
+const retryingCleanup = ref(false)
 const saving = ref(false)
 const advOpen = ref(false)
 const advDirty = ref(false)
@@ -94,6 +95,7 @@ const deps = computed<DepItem[]>(() => state.value.deps || [])
 const depsSizeMB = computed(() => deps.value.reduce((s, d) => s + (Number(d.size_mb) || 0), 0))
 const depsSizeLabel = computed(() => Math.round(depsSizeMB.value))
 const tempCount = computed(() => ephemeralProjects.value.length)
+const pendingDeletions = computed(() => state.value.pending_deletions || [])
 const issues = computed(() => engineIssues(state.value))
 /** “检测到 N 项需要处理” 的计数：优先 issues + 任务错误；仅缺依赖而无 issues 时退回依赖项数。 */
 const warningCount = computed(() => issues.value.length + taskErrorEntries.value.length || deps.value.length)
@@ -163,6 +165,24 @@ function depModuleLabel(d: DepItem): string {
 
 /* ------------------------------------------------------------ data cleanup */
 
+async function retryCleanup(): Promise<void> {
+  if (retryingCleanup.value) return
+  retryingCleanup.value = true
+  try {
+    for (const id of pendingDeletions.value) {
+      try {
+        await call('delete_project', id, true)
+      } catch {
+        // 桥接层已提示具体路径，继续处理其他待清理目录。
+      }
+    }
+    await refreshState({ silent: true, force: true })
+    if (!pendingDeletions.value.length) toast.success(t('已清理残留文件'))
+  } finally {
+    retryingCleanup.value = false
+  }
+}
+
 async function onCleanupTemp(): Promise<void> {
   if (cleaningTemp.value || !hasBackend.value) return
   if (!tempCount.value) {
@@ -179,9 +199,13 @@ async function onCleanupTemp(): Promise<void> {
   cleaningTemp.value = true
   stopAudition()
   try {
-    const res = await call<{ deleted?: number }>('cleanup_tool_projects')
+    const res = await call<{ deleted?: number; failed?: string[] }>('cleanup_tool_projects')
     const n = Number(res?.deleted) || 0
     await refreshState({ silent: true, force: true })
+    if (res?.failed?.length) {
+      toast.warning(t('已清理 {n} 个临时项目，{failed} 个清理失败', { n, failed: res.failed.length }), tm(res.failed[0]))
+      return
+    }
     toast.success(n > 0 ? t('已清理 {n} 个临时项目', { n }) : t('没有可清理的临时项目'), n > 0 ? t('工作区中对应临时项目目录已删除') : t('可能仍有任务在运行，请稍后再试'))
   } catch {
     /* call() already toasted */
@@ -460,6 +484,13 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="data-rows">
+          <div v-if="pendingDeletions.length" class="data-row">
+            <div class="dr-main">
+              <div class="dr-title">{{ t('有 {n} 个已删除的项目仍有残留文件', { n: pendingDeletions.length }) }}</div>
+              <div class="dr-desc">{{ t('请先关闭占用文件的程序，再重试清理。') }}</div>
+            </div>
+            <button type="button" class="btn btn-sm" :disabled="retryingCleanup || !hasBackend" @click="retryCleanup">{{ t('重试清理') }}</button>
+          </div>
           <div class="data-row">
             <div class="dr-main">
               <div class="dr-title"><AppIcon name="eraser" :size="14" /> {{ t('临时工具项目') }} <span class="badge badge-neutral">{{ t('{n} 个', { n: tempCount }) }}</span></div>

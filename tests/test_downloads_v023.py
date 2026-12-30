@@ -707,11 +707,10 @@ class DownloadV023Test(unittest.TestCase):
 
         real_settings = config.resolved_settings
         real_probe = downloads._probe_python
-        real_rvc_python = rvc.rvc_settings()["rvc_python"]
         settings = {
             **real_settings(),
             "rvc_dir": str(fake_dir),
-            "rvc_python": real_rvc_python,
+            "rvc_python": sys.executable,  # 此处只检验路径存在，和 UVR 一样使用当前解释器
             "rvc_models_dir": str(self.tmp / "rvc_models"),
             "uvr_python": sys.executable,
             "uvr_models_dir": str(self.tmp / "uvr_models"),

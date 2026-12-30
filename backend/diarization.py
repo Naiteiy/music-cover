@@ -117,9 +117,9 @@ def _nonempty(path: Path) -> bool:
         return False
 
 
-def _seg_model_path() -> Path | None:
+def _seg_model_path(directory: Path | None = None) -> Path | None:
     """Locate the pyannote segmentation model, tolerating archive layouts."""
-    d = _seg_dir()
+    d = directory if directory is not None else _seg_dir()
     if not d.is_dir():
         return None
     candidates = [

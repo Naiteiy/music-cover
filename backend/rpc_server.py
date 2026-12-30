@@ -54,6 +54,7 @@ ALLOWED_METHODS = {
     "ping",
     "get_state",
     "submit",
+    "prepare_setup",  # Electron 主进程专用，不经 preload 暴露
     "job",
     "jobs",
     "audio",

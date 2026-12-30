@@ -267,6 +267,7 @@ let refreshPromise: Promise<AppState | null> | null = null
 export async function refreshState(
   opts: { silent?: boolean; toastOnError?: boolean; force?: boolean } = {},
 ): Promise<AppState | null> {
+  if (setup.active) return null
   if (refreshPromise) {
     if (!opts.force) return refreshPromise
     try {
@@ -409,9 +410,13 @@ export const setupManualCommand = computed(() => {
   const script = rt?.setup_script || (app.platform.startsWith('win') ? 'scripts\\setup_windows.ps1' : 'scripts/setup_macos.sh')
   const engines = rt?.engines_dir || 'engines'
   if (/\.ps1$/i.test(script)) {
-    return `powershell -ExecutionPolicy Bypass -File "${script}" --engines-dir "${engines}" -WithModels`
+    const quote = (s: string) => `'${s.replace(/'/g, "''")}'`
+    const data = rt?.data_dir ? ` -WorkspaceDir ${quote(rt.data_dir)}` : ''
+    return `powershell.exe -NoProfile -ExecutionPolicy Bypass -File ${quote(script)} -EnginesDir ${quote(engines)}${data} -WithModels`
   }
-  return `bash "${script}" --engines-dir "${engines}" --with-models`
+  const quote = (s: string) => `'${s.replace(/'/g, "'\"'\"'")}'`
+  const data = rt?.data_dir ? `MUSIC_COVER_DATA=${quote(rt.data_dir)} ` : ''
+  return `${data}bash ${quote(script)} --engines-dir ${quote(engines)} --with-models`
 })
 
 let setupPollTimer = 0
@@ -426,9 +431,15 @@ export async function runSetup(): Promise<void> {
   setup.startedAt = Date.now()
   let started = false
   try {
-    const res = await call<{ started?: boolean; message?: string }>('run_setup')
+    const res = await call<{ started?: boolean; busy?: boolean; message?: string }>('run_setup')
     started = !!res?.started
     if (!started && res?.message) {
+      if (res.busy) {
+        setup.active = false
+        setup.state = 'idle'
+        toast.warning(tm(res.message))
+        return
+      }
       setup.error = res.message
       setup.state = 'error'
       setup.active = false
@@ -451,13 +462,15 @@ export async function runSetup(): Promise<void> {
         if (st.state === 'done') {
           setup.active = false
           window.clearTimeout(setupPollTimer)
-          await loadRuntime()
-          if (app.runtime && app.runtime.python_found !== false) {
-            await refreshState({ silent: true, force: true })
+          const runtime = await loadRuntime()
+          const refreshed = runtime?.python_found && await refreshState({ silent: true, force: true })
+          if (!refreshed) {
+            toast.warning(t('安装脚本已结束，暂时无法确认模型状态，请重新检测运行环境'))
+            return
           }
           // issue #1: setup now installs models too (--with-models / -WithModels); if some models are
           // still missing (e.g. network), warn with a direct retry hint instead of claiming full success.
-          const leftDeps = app.state?.deps || []
+          const leftDeps = refreshed.deps || []
           if (leftDeps.length > 0) {
             const n = leftDeps.length
             const mb = Math.round(leftDeps.reduce((sum, d) => sum + (Number(d.size_mb) || 0), 0))

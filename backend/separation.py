@@ -934,42 +934,19 @@ def _speaker_file_name(index: int) -> str:
 
 
 def _finalize_stems(job, pid: str, project_dir: Path, opts: dict, entries: list[dict]) -> list[dict]:
-    """Replace all old stems with the new final stems.
-
-    Probes every new file first, then removes all old stems (records + files, including
-    converted) and the whole ``stems/`` directory, moves the new files in and saves the
-    project.  Called only after every separation stage has succeeded.
-    """
+    """校验、暂存所有音轨，整批提交后再清理上次的分离与转换结果。"""
     project = store.get_project(pid)
     if not project or not store.project_file(pid).is_file():
         raise RuntimeError("项目已被删除，任务已取消。")
 
-    prepared: list[tuple[Path, dict, dict]] = []
+    staged = []
+    project["stems"] = []
     for e in entries:
         src = Path(e["src"])
         if not _file_ok(src):
             raise RuntimeError(f"最终音轨文件缺失：{e['label']}（{src.name}）")
         info = media.probe(src)
-        prepared.append((src, e, info))
-
-    stems_dir = project_dir / "stems"
-    # Remove every old stem file (including files not referenced by the JSON) and records.
-    for old in list(project.get("stems") or []):
-        try:
-            p = store.stem_path(project, old)
-            if p.is_file():
-                p.unlink()
-        except OSError:
-            pass
-    project["stems"] = []
-    if stems_dir.is_dir():
-        shutil.rmtree(stems_dir, ignore_errors=True)
-    stems_dir.mkdir(parents=True, exist_ok=True)
-
-    for src, e, info in prepared:
-        dst = stems_dir / e["name"]
-        shutil.move(str(src), str(dst))
-        store.add_stem(
+        stem = store.add_stem(
             project,
             kind=e["kind"],
             label=e["label"],
@@ -978,12 +955,11 @@ def _finalize_stems(job, pid: str, project_dir: Path, opts: dict, entries: list[
             sample_rate=info["sample_rate"],
             channels=info["channels"],
         )
+        staged.append((src, stem))
 
     project["state"] = "separated"
     project["options"] = dict(opts)
-    if not store.project_file(pid).is_file():
-        raise RuntimeError("项目已被删除，任务已取消。")
-    store.save_project(project)
+    store.commit_stems(project, staged, job)
     return list(project.get("stems") or [])
 
 

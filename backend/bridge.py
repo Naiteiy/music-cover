@@ -42,6 +42,7 @@ class Api:
     def __init__(self):
         self._window = None
         self._submit_lock = threading.Lock()
+        self._setup_until = 0.0
         self._task_errors: dict[str, str] = {}
         self._runners: dict = {}
         self._load_tasks()
@@ -89,6 +90,7 @@ class Api:
                 "deps": deps,
                 "models": models,
                 "projects": projects,
+                "pending_deletions": store.pending_deletions(),
                 "active_project_id": active_id,
                 "settings": settings,
                 "recent_jobs": self._manager.list(12),
@@ -112,11 +114,23 @@ class Api:
                 pids.append(src["project_id"])
         return list(dict.fromkeys(pids))
 
+    def prepare_setup(self) -> bool:
+        """由主进程在关闭后端前调用，和提交任务互斥。"""
+        with self._submit_lock:
+            if self._manager.list(active_only=True):
+                return False
+            # 主进程在安装全程拦截 RPC。短时保留防止已派发的提交晚到，
+            # 若握手应答丢失且后端未关闭，也能自行恢复。
+            self._setup_until = time.monotonic() + 30
+            return True
+
     def submit(self, task: str, params: dict | None = None) -> dict:
         params = params or {}
         # One heavy job per project at a time: prevents stems/ being rewritten while
         # convert/export/train read from it.  All UI entries funnel through here.
         with self._submit_lock:
+            if time.monotonic() < self._setup_until:
+                raise RuntimeError("运行环境安装已在进行中，请稍候。")
             for pid in self._touched_projects(params):
                 active = self._manager.active_for_project(pid)
                 if active:
@@ -130,8 +144,8 @@ class Api:
     def job(self, job_id: str) -> dict | None:
         return _jsonable(self._manager.get(job_id))
 
-    def jobs(self, limit: int = 20) -> list:
-        return _jsonable(self._manager.list(int(limit or 20)))
+    def jobs(self, limit: int = 20, active_only: bool = False) -> list:
+        return _jsonable(self._manager.list(int(limit or 20), active_only))
 
     # ------------------------------------------------------------------ files
     def save_upload(self, filename: str, b64: str) -> dict:
@@ -192,20 +206,20 @@ class Api:
 
     def cleanup_tool_projects(self) -> dict:
         deleted = 0
+        failed = []
         for project in store.list_projects():
-            if not project.get("ephemeral"):
-                continue
             pid = project.get("id")
-            if not pid:
+            if not pid or not project.get("ephemeral"):
                 continue
-            if self._manager.active_for_project(pid):
-                continue
-            try:
-                store.delete_project(pid)
-                deleted += 1
-            except Exception:
-                continue
-        return {"deleted": deleted}
+            with self._submit_lock:
+                if self._manager.active_for_project(pid):
+                    continue
+                try:
+                    store.delete_project(pid)
+                    deleted += 1
+                except (OSError, RuntimeError) as exc:
+                    failed.append(str(exc))
+        return {"deleted": deleted, "failed": failed}
 
     def checkpoint_audio(self, model_id: str, checkpoint_id: str) -> dict | None:
         try:
@@ -256,25 +270,27 @@ class Api:
         store.set_active_project(project_id)
         return True
 
-    def delete_project(self, project_id: str) -> bool:
-        active = self._manager.active_for_project(project_id)
-        if active:
-            raise RuntimeError("该项目有任务正在运行，请等待任务完成后再删除")
-        return store.delete_project(project_id)
+    def delete_project(self, project_id: str, pending_only: bool = False) -> bool:
+        with self._submit_lock:
+            active = self._manager.active_for_project(project_id)
+            if active:
+                raise RuntimeError("该项目有任务正在运行，请等待任务完成后再删除")
+            return store.delete_project(project_id, pending_only=pending_only)
 
     def delete_stem(self, project_id: str, stem_id: str) -> bool:
-        active = self._manager.active_for_project(project_id)
-        if active:
-            raise RuntimeError("该项目有任务正在运行，请等待任务完成后再删除音轨")
-        project = store.get_project(project_id)
-        if not project:
-            return False
-        # remove converted tracks derived from this stem too
-        derived = [s["id"] for s in project.get("stems", []) if s.get("source_stem_id") == stem_id]
-        for sid in [stem_id] + derived:
-            store.remove_stem(project, sid, delete_file=True)
-        store.save_project(project)
-        return True
+        with self._submit_lock:
+            active = self._manager.active_for_project(project_id)
+            if active:
+                raise RuntimeError("该项目有任务正在运行，请等待任务完成后再删除音轨")
+            project = store.get_project(project_id)
+            if not project or not store.get_stem(project, stem_id):
+                return False
+            # remove converted tracks derived from this stem too
+            derived = [s["id"] for s in project.get("stems", []) if s.get("source_stem_id") == stem_id]
+            for sid in [stem_id] + derived:
+                store.remove_stem(project, sid, delete_file=False)
+            store.commit_stems(project, [])
+            return True
 
     def delete_model(self, model_id: str) -> bool:
         active = self._manager.active_for_model(model_id)

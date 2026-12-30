@@ -127,6 +127,9 @@ export type JobStatus = 'queued' | 'running' | 'done' | 'error'
 export interface JobSummary {
   id: string
   task: string
+  project_id?: string | null
+  model_id?: string | null
+  ephemeral?: boolean
   status: JobStatus
   progress: number
   stage?: string
@@ -155,6 +158,7 @@ export interface AppState {
   deps: DepItem[]
   models: Model[]
   projects: Project[]
+  pending_deletions?: string[]
   active_project_id: string | null
   settings: AppSettings
   recent_jobs: JobSummary[]

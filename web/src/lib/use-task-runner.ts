@@ -19,6 +19,8 @@ import type { Job, JobSummary } from './types'
 
 export interface TaskRunnerOptions {
   task: string
+  projectId?: () => string | null | undefined
+  ephemeral?: boolean
   /** Called after the job finished and state was refreshed. */
   onDone?: (job: Job) => void | Promise<void>
   /** Called after a failed job (state is refreshed silently, a toast is already shown). */
@@ -34,6 +36,7 @@ export interface TaskRunnerOptions {
 }
 
 const HIDDEN_POLL_MIN = 2200
+const lastSubmitted = new Map<string, string>()
 
 export function useTaskRunner(opts: TaskRunnerOptions) {
   const basePoll = opts.pollMs ?? 650
@@ -47,6 +50,21 @@ export function useTaskRunner(opts: TaskRunnerOptions) {
   let refreshTimer = 0
   let pollFailures = 0
   let runToken = 0
+
+  function scopeKey(): string {
+    return JSON.stringify([opts.task, opts.projectId?.() || null, !!opts.ephemeral])
+  }
+
+  function owns(j: JobSummary): boolean {
+    if (j.task !== opts.task) return false
+    if (opts.task === 'import') return !!j.ephemeral === !!opts.ephemeral
+    if (opts.projectId) {
+      const pid = opts.projectId()
+      if (!pid && (opts.task === 'separate' || opts.task === 'convert')) return false
+      return (j.project_id || null) === (pid || null)
+    }
+    return true
+  }
 
   const running = computed(() => {
     const s = job.value?.status
@@ -115,6 +133,13 @@ export function useTaskRunner(opts: TaskRunnerOptions) {
         handlePollFailure(t('任务记录已失效（应用可能已重启），请重新发起任务'))
         return
       }
+      if (next.id !== id || !owns(next)) {
+        reset()
+        return
+      }
+      if ((next.status === 'done' || next.status === 'error') && lastSubmitted.get(scopeKey()) === id) {
+        lastSubmitted.delete(scopeKey())
+      }
       pollFailures = 0
       job.value = next
       if (next.status === 'done') {
@@ -147,6 +172,7 @@ export function useTaskRunner(opts: TaskRunnerOptions) {
   }
 
   async function finishJob(done: Job): Promise<void> {
+    const token = runToken
     active.value = false
     clearTimers()
     job.value = done
@@ -154,7 +180,7 @@ export function useTaskRunner(opts: TaskRunnerOptions) {
     if (opts.refreshOnDone !== false) {
       await refreshState({ silent: true, force: true })
     }
-    if (disposed) return
+    if (disposed || token !== runToken || !owns(done)) return
     try {
       await opts.onDone?.(done)
     } catch (err) {
@@ -207,12 +233,15 @@ export function useTaskRunner(opts: TaskRunnerOptions) {
 
   /** Submit a task; returns the job id or null when rejected / already busy. */
   async function submit(params: Record<string, unknown>): Promise<string | null> {
-    if (submitting.value || running.value) return null
+    if (disposed || submitting.value || running.value) return null
+    const token = ++runToken
+    const scope = scopeKey()
     submitting.value = true
     try {
       const res = await call<unknown>('submit', opts.task, params)
       const id = jobIdFromSubmit(res)
-      track(id)
+      lastSubmitted.set(scope, id)
+      if (!disposed && token === runToken && scope === scopeKey()) track(id)
       return id
     } catch (err) {
       if (!(err instanceof BridgeError)) {
@@ -230,24 +259,18 @@ export function useTaskRunner(opts: TaskRunnerOptions) {
    */
   async function resume(): Promise<boolean> {
     if (active.value || running.value || submitting.value || disposed) return false
+    const token = runToken
     try {
-      const list = await callSilent<JobSummary[]>('jobs', [12], { timeoutMs: 12_000 })
-      if (!Array.isArray(list) || !list.length) return false
-      const hit = list.find(
-        (j) => j && j.task === opts.task && (j.status === 'running' || j.status === 'queued'),
-      )
+      const list = await callSilent<JobSummary[]>('jobs', [12, true], { timeoutMs: 12_000 })
+      if (disposed || token !== runToken || !Array.isArray(list)) return false
+      const matches = list.filter((j) => j && owns(j) && (j.status === 'running' || j.status === 'queued'))
+      const preferred = lastSubmitted.get(scopeKey())
+      const hit = matches.find((j) => j.id === preferred) || matches[0]
       if (!hit) return false
       const full = await callSilent<Job | null>('job', [hit.id], { timeoutMs: 12_000 })
-      if (!full || (full.status !== 'running' && full.status !== 'queued')) return false
-      runToken++
-      claimJob(full.id)
-      bumpJobs()
-      jobId.value = full.id
-      job.value = full
-      active.value = true
-      pollFailures = 0
-      startAutoRefresh()
-      schedule(desiredPollDelay())
+      if (disposed || token !== runToken || !full || full.id !== hit.id || !owns(full)) return false
+      if (full.status !== 'running' && full.status !== 'queued') return false
+      track(full.id, full)
       return true
     } catch {
       return false

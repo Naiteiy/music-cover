@@ -156,9 +156,10 @@ watch(diarReady, (ready) => {
 
 /* ------------------------------------------------------------ runners */
 
-const importRunner = useTaskRunner({ task: 'import', onDone: (job) => void onImportDone(job) })
+const importRunner = useTaskRunner({ task: 'import', ephemeral: true, onDone: (job) => void onImportDone(job) })
 const separateRunner = useTaskRunner({
   task: 'separate',
+  projectId: () => currentId.value,
   onDone(job) {
     const res = (job.result || {}) as { stem_ids?: string[] }
     const n = Array.isArray(res.stem_ids) ? res.stem_ids.length : stems.value.length
@@ -468,7 +469,8 @@ async function clearCurrent(): Promise<void> {
     await refreshState({ silent: true, force: true })
     toast.success(t('已清空当前临时结果'))
   } catch {
-    /* call() already toasted */
+    await refreshState({ silent: true, force: true })
+    if (currentId.value && !projectById(currentId.value)) clearCurrentRefs()
   }
 }
 
@@ -490,10 +492,14 @@ async function cleanupAll(): Promise<void> {
   if (!ok) return
   stopAudition()
   try {
-    const res = await call<{ deleted?: number }>('cleanup_tool_projects')
+    const res = await call<{ deleted?: number; failed?: string[] }>('cleanup_tool_projects')
     const n = Number(res?.deleted) || 0
     await refreshState({ silent: true, force: true })
     if (currentId.value && !projectById(currentId.value)) clearCurrentRefs()
+    if (res?.failed?.length) {
+      toast.warning(t('已清理 {n} 个临时项目，{failed} 个清理失败', { n, failed: res.failed.length }), tm(res.failed[0]))
+      return
+    }
     toast.success(n > 0 ? t('已清理 {n} 个临时项目', { n }) : t('没有可清理的临时项目'), n > 0 ? t('工作区中对应临时项目目录已删除') : t('可能仍有任务在运行，请稍后再试'))
   } catch {
     /* call() already toasted */
