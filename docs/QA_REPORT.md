@@ -1124,7 +1124,7 @@
   - `MusicCover.Studio-0.2.8-x64.zip` 123,883,120 `a87a40a575b9149c7a896d0659dee0cfe45c7d286eba7e846c834571a6add295`
   - `MusicCover.Studio-0.2.8-x64-setup.exe` 122,016,998 `2396b29f608db11ce13434671854f00a993206a4232f5366888b79e9ec9bf515`
   - `MusicCover.Studio-0.2.8-x64-win.zip` 154,103,324 `caa66c8d66261c531ac5722009fc4c36e586dcb08e4180249d5956316ce11c13`
-- **body**：Release body 已回填正式 RN。QA 编写时点（00:39:5x）核：body **13,199B/8,403 chars/97 行**，与 `docs/RELEASE_NOTES_v0.2.8.md`（13,198B/00:38:59/96 行）`strip()` 相等；含 tag `e70cc62`、tag object `9ed0c9ae…`、CI `53165595678`、Release id `506668081`、6 附件 bytes/SHA（6/6 与 Release 一致）、`Refs #1`×2、无数字/字母 @、无 `Closes/Fixes/Resolves`、占位 0。**RN 终版 13,656B / 00:40:51**（+截图 43/42/43/11/37 与真实 feed 验证段；commit3 入库）→ **infra 于 commit3 后再次 `gh release edit` 回填 body**；QA 在最终只读复核中核 `strip()==RN 终版` 并回报（QA 不再改本节字节；以 QA 终报/复核消息为准）。
+- **body**：Release body 已二次回填**RN 终版**（QA 只读复核）：API **13,657B/8,700 chars/101 行**，`strip()` 后 = RN **13,656B/8,699 chars/100 行**（`strip()` 精确相等，diff=0；尾换行 1 行/1B）；RN 终版 **13,656B/00:40:51/100 行**（commit3；含截图 43/42/43/11/37 与真实 feed 验证段）；body 含 6 附件 SHA ×1（5abd018c/fe455717/11bdb949/a87a40a5/2396b29f/caa66c8d）、`e70cc62`×2、`9ed0c9ae`×2、CI `53165595678`×4、Release id `506668081`×1、`Refs #1`×3、无 `@`/无 `Closes/Fixes/Resolves`、占位 0、含 `42-update-modal`/`43-settings-update`；旧 body（13,199B/8,403 chars/97 行=RN 13,198B/00:38:59）已取代，留作历史（复核记录）   。
 - **issue #1**：**OPEN / comments 2**（`Refs #1` 不自动关闭；未变）。
 - **Release 页 HTML**：QA 无缓存 `curl` 抓取超时（`http=124`，本机网络）；**Contributors 区块/user-mention 计数未由 QA 抓取**；body 内无 @/无 mention；以 API/body 与 PM/infra 核对为准（如实记录，不虚报）。
 
@@ -1139,15 +1139,15 @@
 ### 0.3m.3 QA 产物 / 文档 / 仓库状态与复核
 
 - **QA 终值**：`ui_electron_report.json` **974,669B / 00:41:59**（**1478/1478、0 failed、0 errors、43 图、quality 39/43**；`published_version=v0.2.8`、`version=0.2.8 PUBLISHED (2027-01-02)`、`v0_2_8_local_candidate`、`release_v0_2_8_published`、`ci.v0_2_8`；layers 1444 −2 +36 = 1478）；`qa_timings.json` **141,605B / 00:41:59**；`docs/screenshots/` **43 张**（42/43 新增；11/12/37 重拍；38 沿用）；`QA_REPORT.md` 本节 + §0.3l。**QA 未 push/gh 写。**
-- **PM 文档（编写时快照；PM 终稿回填中）**：README **165 行/20,451B**（6 CI SHA 6/6 与 Release 一致、20 缩略图含 42/43、43 图、link 0 缺失待终稿复核）、README.en **165 行/20,865B**；QS 149,435B；PRODUCT 354,139B；ACCEPTANCE 293,334B（**V50 ☑ + V51 ☑、§7/§8 ☑、最终结论=发布验收通过**）；PM 余下 token（42/43 字节、QA 终值、本 §0.3m/行号）由 PM 在本节落盘后 2–5 分钟清 0 并报终值；QA 随后只读复核（pending/花括号占位=0、QA 字节引用一致、6 SHA、43 图、link 0）。
-- **其他文档**：REVIEW 568,807B（devmgr 第十四部分撰写/补记中；签署一 00:52 追溯本地候选、签署二待 §0.3m/body 终值）；RN **13,656B / 00:40:51**（终版；commit3；body 回填后核 `strip()`）；ELECTRON 176,730B/00:39:07；INSTALL 142,819B/00:38:59；`docs/index.html`/`docs/site` 站点 v0.2.8（infra）；commit2 `a449fde`（main，含 RN/ELECTRON/INSTALL/site 校准）；commit3 由 lead/infra 统一提交（PM 5 文件 + QA 截图/report/timings/QA_REPORT/REVIEW/RN/真实网络测试脚本）。
-- **仓库**：`release/` 为 QA 本地等价构建（dmg/zip）——非 CI 附件、不提交；`/tmp/v028-shots-backup`（v0.2.7 41 图备份）；`/tmp/mc-upd-target`（0.2.7→0.2.8 验证副本）；`/Applications` 最终为 0.2.8（infra 安装；QA 验证期间只读 0.2.7 副本）。
+- **PM 文档（终稿，QA 只读复核通过）**：README **165 行/20,451B/00:35:03**、EN **165 行/20,865B/00:35:06**（6 附件名+bytes+全 SHA=Release **6/6**；20 缩略图含 42/43；43 图；md links 44/43 缺 0；`<img>` 26 全在；待办/花括号=0）；QS **149,509B/00:43:18**、PRODUCT **359,191B/00:43:18**、ACC **306,061B/00:43:21**（`401,706` 引 1/4/10、`974,669` 0/4/11、`141,605` 0/4/11；V50 ☑+V51 ☑、§7/§8 ☑、发布验收通过；链接缺 0；3 P3 已入）；本文为**等长行内订正**（保 401,706B/00:42:41），PM 引用有效。
+- **其他文档**：REVIEW **613,005B/1938 行/00:44:51**（第十四部分 **L1802–1938**；花括号=0、第十四部分待办=0；签署一 00:52+签署二 01:00；commit4 `e3ec728` 入库）；RN 13,656B/00:40:51；ELECTRON 176,730B/00:39:07；INSTALL 142,819B/00:38:59；站点 v0.2.8（200/59,408B）；commit2 `a449fde`→commit3 `f2f8337`（16 文件：PM 5+QA 3+5 截图/43 图+RN+真实测试脚本）→commit4 `e3ec728`（仅 REVIEW）→commit5=本订正；QA 未push（终值复核；历史时点值保留；见 §0.3m.2）。
+- **仓库**：HEAD/远端 commit4 `e3ec72899fce5bf5634f7dd763dbd2fada5c77ac`；工作区仅 `docs/QA_REPORT.md` modified；`release/` 为 QA 本地等价构建（非 CI 附件）；tag `v0.2.8`→`e70cc62`、Release（id `506668081`/Latest/6 附件）、issue #1 OPEN/2 未变（复核）  。
 
 ### 0.3m.4 发布验收结论与残余
 
-- **结论**：**v0.2.8 发布验收通过**——本地候选（更新器/强制升级/更新日志/reveal+copy/i18n/EN E2E 1449/1449/中文回归 6 套/静态/打包 13/13/签名 18/18）全绿；CI `53165595678` success；Release 6 附件 bytes/SHA=digest（6/6）、Latest、tag `v0.2.8`→`e70cc62`；真实 `/releases/latest` 检测/强制弹窗/真实 RN/资产元数据/已最新手动检查已实测；真实大文件下载受本机网络限速如实记录、完整替换由 mock 非 dry 全流程覆盖。
+- **结论**：**v0.2.8 发布验收通过**——本地候选（更新器/EN E2E 1449/1449/中文回归 6 套/打包 13/13/签名 18/18）全绿；CI `53165595678` success；Release 6 附件 bytes/SHA=digest（6/6）；真实 feed 检测/弹窗/RN/资产元数据已实测，大文件下载限速如实记录、替换由 mock 非 dry 覆盖；commit3 `f2f8337`/commit4 `e3ec728` 与远端一致；HEAD=工作区；`body.strip()==RN.strip()`；PM/REVIEW 复核 PASS；tag/Release/issue 未变；commit5 待提交。
 - **残余（同 §0.3l.5）**：真实大文件下载未完成（限速；CI arm64 未完整下载）；EN 更新日志正文中文；EN no-bridge 回退版本串 `v0.2.7`（3 项 P3 之一）；无 digest 未显式提示；case3 偶发时序；Windows/x64 未实机；`setup.exe` 不用于自动替换；强制弹窗退出后再弹（设计）；ad-hoc 未公证；v0.2.7 及更早需先手动装 v0.2.8 一次；Release 页 HTML 未抓取（Contributors 未核）；`42/43/11/37` 截图含 QA 临时 workspace 路径（如实）。
-- **收尾**：QA 待 PM/devmgr 终稿后做最终只读复核（§0.3m 终值 + 文档 pending=0 + commit3/clean/remote + body 最终 `strip()`）并回报 lead；不 push。
+- **收尾**：QA 最终只读复核完成并回报 lead（commit5 后作最后 HEAD/clean/remote 确认）；QA 不再改文件；commit5 仅含本等长订正；不 push 。
 
 ## 1. 环境、数据与测试方法
 
