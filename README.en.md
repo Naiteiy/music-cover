@@ -21,16 +21,16 @@
 
 **MusicCover Studio** is a local-first desktop app for AI song covers: drop in a song, separate vocals and accompaniment, remove reverb and noise, convert the voice with RVC (or train your own voice model), mix with a 10-band EQ, and export WAV / MP3. Everything runs on your machine — **audio never leaves your device**.
 
-Current release: **v0.2.7 (2026-12-30)** — fixes the misleading macOS "damaged / move to Trash" dialog on browser downloads with **deep ad-hoc signing** + first-launch allow guidance (System Settings → Privacy & Security → Open Anyway / DMG helper `Open MusicCover Studio.command` / `FIRST LAUNCH.txt` / `xattr` fallback) and no `__pycache__` written into the bundle on first run (seal stays valid); **no UI feature changes** (English UI and 41 screenshots carried over from v0.2.6). Available for macOS 12+ (Apple Silicon tested on real hardware) and Windows 10/11 x64 (CI-built).
+Current release: **v0.2.8 (2027-01-02)** — adds **in-app updates** (silent startup check / manual check in Settings → Software update / mandatory upgrade modal + release notes + one-click upgrade: download → SHA-256 → extract + version/signature check → swap & restart) and fixes for "Show in folder" (symlinked workspace) / "Copy path" (native clipboard); everything from v0.2.7 is kept (ad-hoc signing / first-launch allow / website links / 43 screenshots). macOS 12+ (Apple Silicon tested) and Windows 10/11 x64 (CI-built).
 
 ## Quick Links
 
 | Purpose | Link |
 | --- | --- |
 | Official website (GitHub Pages) | <https://naiteiy.github.io/music-cover/> |
-| Download latest (v0.2.7) · changelog & checksums | <https://github.com/Naiteiy/music-cover/releases/tag/v0.2.7> · [RELEASE_NOTES_v0.2.7.md](docs/RELEASE_NOTES_v0.2.7.md) |
+| Download latest (v0.2.8) · changelog & checksums | <https://github.com/Naiteiy/music-cover/releases/tag/v0.2.8> · [RELEASE_NOTES_v0.2.8.md](docs/RELEASE_NOTES_v0.2.8.md) |
 | Getting started · install & troubleshooting | [docs/QUICKSTART.md](docs/QUICKSTART.md) · [docs/INSTALL.md](docs/INSTALL.md) |
-| Screenshots (41) · product spec & acceptance | [docs/screenshots/](docs/screenshots/) · [docs/PRODUCT.md](docs/PRODUCT.md) · [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) |
+| Screenshots (43) · product spec & acceptance | [docs/screenshots/](docs/screenshots/) · [docs/PRODUCT.md](docs/PRODUCT.md) · [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) |
 | Feedback | [GitHub Issues](https://github.com/Naiteiy/music-cover/issues) |
 
 ## What it does
@@ -46,7 +46,7 @@ Two workflows: a **project flow** for finishing a whole song (new project → se
 
 ## Screenshots
 
-> Click a thumbnail to open the full image. All **41** real Electron screenshots (v0.2.6 adds 36–41 language switch / English UI; v0.2.5 adds 33–35) are in [docs/screenshots/](docs/screenshots/).
+> Click a thumbnail to open the full image. All **43** real Electron screenshots (v0.2.8 adds 42 mandatory update modal / 43 Settings · Software update and re-shoots 11/37; v0.2.6 adds 36–41 language switch / English UI; v0.2.5 adds 33–35) are in [docs/screenshots/](docs/screenshots/).
 
 <table>
   <tr>
@@ -59,13 +59,13 @@ Two workflows: a **project flow** for finishing a whole song (new project → se
     <td align="center"><a href="docs/screenshots/05-project-voice.png"><img src="docs/screenshots/05-project-voice.png" width="200" alt="Project · Voice (RVC)"></a><br><sub>Project · Voice (RVC)</sub></td>
     <td align="center"><a href="docs/screenshots/28-mixer-master-eq.png"><img src="docs/screenshots/28-mixer-master-eq.png" width="200" alt="Project · Mixer + 10-band EQ"></a><br><sub>Project · Mixer + 10-band EQ</sub></td>
     <td align="center"><a href="docs/screenshots/07-tool-separate.png"><img src="docs/screenshots/07-tool-separate.png" width="200" alt="Tool · Separator"></a><br><sub>Tool · Separator</sub></td>
-    <td align="center"><a href="docs/screenshots/29-tool-voice-demuffle.png"><img src="docs/screenshots/29-tool-voice-demuffle.png" width="200" alt="Tool · Voice conversion (de-muffle)"></a><br><sub>Tool · Voice conversion (de-muffle)</sub></td>
+    <td align="center"><a href="docs/screenshots/43-settings-update.png"><img src="docs/screenshots/43-settings-update.png" width="200" alt="Settings · Software update"></a><br><sub>Settings · Software update</sub></td>
   </tr>
   <tr>
     <td align="center"><a href="docs/screenshots/09-tool-train.png"><img src="docs/screenshots/09-tool-train.png" width="200" alt="Tool · Voice training"></a><br><sub>Tool · Voice training</sub></td>
     <td align="center"><a href="docs/screenshots/10-tool-mixer.png"><img src="docs/screenshots/10-tool-mixer.png" width="200" alt="Tool · Mixer"></a><br><sub>Tool · Mixer</sub></td>
     <td align="center"><a href="docs/screenshots/11-settings.png"><img src="docs/screenshots/11-settings.png" width="200" alt="Settings"></a><br><sub>Settings</sub></td>
-    <td align="center"><a href="docs/screenshots/31-settings-warning-download.png"><img src="docs/screenshots/31-settings-warning-download.png" width="200" alt="Settings · One-click dependency download"></a><br><sub>Settings · One-click dependency download</sub></td>
+    <td align="center"><a href="docs/screenshots/42-update-modal.png"><img src="docs/screenshots/42-update-modal.png" width="200" alt="Update · Mandatory upgrade modal"></a><br><sub>Update · Mandatory upgrade modal</sub></td>
   </tr>
   <tr>
     <td align="center"><a href="docs/screenshots/06-project-mixer.png"><img src="docs/screenshots/06-project-mixer.png" width="200" alt="Project · Mixer (4-row left column + cover)"></a><br><sub>Project · Mixer (4-row left column + cover)</sub></td>
@@ -83,13 +83,13 @@ Two workflows: a **project flow** for finishing a whole song (new project → se
 
 ## Download & Install
 
-Get the latest build from **[Releases v0.2.7](https://github.com/Naiteiy/music-cover/releases/tag/v0.2.7)** (published 2026-12-30):
+Get the latest build from **[Releases v0.2.8](https://github.com/Naiteiy/music-cover/releases/tag/v0.2.8)** (published 2027-01-02):
 
 | Platform | Recommended download | Notes |
 |---|---|---|
-| macOS Apple Silicon | `MusicCover.Studio-0.2.7-arm64.dmg` | Tested on real hardware; portable build: `…-arm64.zip` |
-| macOS Intel | `MusicCover.Studio-0.2.7-x64.dmg` | CI-built, not tested on real hardware |
-| Windows 10/11 x64 | `MusicCover.Studio-0.2.7-x64-setup.exe` | CI-built, not tested on real hardware; portable build: `…-x64-win.zip` |
+| macOS Apple Silicon | `MusicCover.Studio-0.2.8-arm64.dmg` | Tested on real hardware; portable build: `…-arm64.zip` |
+| macOS Intel | `MusicCover.Studio-0.2.8-x64.dmg` | CI-built, not tested on real hardware |
+| Windows 10/11 x64 | `MusicCover.Studio-0.2.8-x64-setup.exe` | CI-built, not tested on real hardware; portable build: `…-x64-win.zip` |
 
 1. Open the DMG → drag **MusicCover Studio** into Applications. The DMG also contains **`FIRST LAUNCH.txt`** (first-launch guide, bilingual) and **`Open MusicCover Studio.command`** (first-launch helper). Builds are **ad-hoc locally signed, not notarized by Apple** (no Developer ID).
 2. **First launch**: since v0.2.7 the misleading "damaged" dialog is gone. If macOS says "cannot verify the developer / Apple cannot verify": **System Settings → Privacy & Security → Open Anyway** (allow once); or double-click **`Open MusicCover Studio.command`** in the DMG (installs/upgrades to v0.2.7, clears quarantine and opens the app; if an old version is running it asks you to quit first — data is kept; if the script is blocked, right-click → Open); Terminal fallback: `xattr -dr com.apple.quarantine "/Applications/MusicCover Studio.app"`.
@@ -97,18 +97,18 @@ Get the latest build from **[Releases v0.2.7](https://github.com/Naiteiy/music-c
 4. Once the runtime and models are ready, the app works **offline**. Projects, models and exports live under `~/Library/Application Support/MusicCover Studio/` by default.
 
 <details>
-<summary>SHA-256 checksums (v0.2.7 · 6 CI assets; matches the Release page)</summary>
+<summary>SHA-256 checksums (v0.2.8 · 6 CI assets; matches the Release page)</summary>
 
 | Asset | bytes | SHA-256 |
 |---|---|---|
-| `MusicCover.Studio-0.2.7-arm64.dmg` | 131,963,222 | `28bfc763833781f4c62c6fd516e4ce2b3cce294895172f8d9f6bf9882a3b0d59` |
-| `MusicCover.Studio-0.2.7-arm64.zip` | 117,936,312 | `c706c5ec8807a222cae452c3e7e737f012b2b2f22f1be76f392348c4d3a700c4` |
-| `MusicCover.Studio-0.2.7-x64.dmg` | 139,279,094 | `d1cfc72aacba68bec7cd85568d6180872c54e61c9f12df07f53d0adfcc51581f` |
-| `MusicCover.Studio-0.2.7-x64.zip` | 123,861,625 | `2e67c98932fb4603dd8beea0745a0a0bfd615536308f9e3b59c9965074a7601a` |
-| `MusicCover.Studio-0.2.7-x64-setup.exe` | 121,998,608 | `46f53e728956c16b560c80ba866b25e0d8d8722eebf142212292d137f10f11ca` |
-| `MusicCover.Studio-0.2.7-x64-win.zip` | 154,081,886 | `a04a68c46e0c23c38cc645a3d9b5f999db6978b5870ab8e264c2772c7e7e8328` |
+| `MusicCover.Studio-0.2.8-arm64.dmg` | 131,985,331 | `5abd018c82b7c902e17e39da7c1b194405831cdb14601246d8c32e9026ec7450` |
+| `MusicCover.Studio-0.2.8-arm64.zip` | 117,957,797 | `fe45571744574b090693fc0765a03765c1d69c19376c545b7e1ac2e80a0a174d` |
+| `MusicCover.Studio-0.2.8-x64.dmg` | 139,319,116 | `11bdb9493b12ad2dbea259dcec6e1f1078b7f3bd86dde989e12dac887ad05a5a` |
+| `MusicCover.Studio-0.2.8-x64.zip` | 123,883,120 | `a87a40a575b9149c7a896d0659dee0cfe45c7d286eba7e846c834571a6add295` |
+| `MusicCover.Studio-0.2.8-x64-setup.exe` | 122,016,998 | `2396b29f608db11ce13434671854f00a993206a4232f5366888b79e9ec9bf515` |
+| `MusicCover.Studio-0.2.8-x64-win.zip` | 154,103,324 | `caa66c8d66261c531ac5722009fc4c36e586dcb08e4180249d5956316ce11c13` |
 
-macOS: `shasum -a 256 <file>`; Windows: `Get-FileHash <file> -Algorithm SHA256`. **Full changelog and release notes: [RELEASE_NOTES_v0.2.7.md](docs/RELEASE_NOTES_v0.2.7.md)** (Chinese).
+macOS: `shasum -a 256 <file>`; Windows: `Get-FileHash <file> -Algorithm SHA256`. **Full changelog and release notes: [RELEASE_NOTES_v0.2.8.md](docs/RELEASE_NOTES_v0.2.8.md)** (Chinese).
 
 </details>
 
@@ -123,14 +123,14 @@ npm run dist:mac                            # build for macOS (outputs to releas
 npm run dist:win                            # build for Windows (on Windows or CI)
 ```
 
-## What's new in v0.2.7 (2026-12-30)
+## What's new in v0.2.8 (2027-01-02)
 
-- **Fixes the macOS "damaged / move to Trash" dialog**: the outer `.app` is now **deep ad-hoc signed** (`codesign --verify --deep --strict` passes; `Identifier=com.naiteiy.musiccover`, `Signature=adhoc`, sealed resources). Gatekeeper no longer reports damage; it shows the standard "cannot verify the developer / Apple cannot verify" prompt instead; child processes set `PYTHONDONTWRITEBYTECODE=1` so the first run does not write `__pycache__` into the app bundle and the seal stays valid.
-- **First-launch allow**: **System Settings → Privacy & Security → Open Anyway** (once; no need to disable Gatekeeper); the DMG bundles **`Open MusicCover Studio.command`** (copies to Applications, clears quarantine, opens; right-click → Open if blocked) and **`FIRST LAUNCH.txt`** (bilingual steps, "damaged" troubleshooting and the v0.2.6 note); Terminal fallback `xattr -dr com.apple.quarantine "/Applications/MusicCover Studio.app"`. System Settings shows "MusicCover Studio.app was blocked to protect your Mac" + **Open Anyway**.
-- **Still ad-hoc signed, NOT Developer ID / notarized**: the user allows it once on first launch — **not a silent install**. Configuring `CSC_LINK`/`CSC_NAME` later switches the build to real Developer ID signing and enables notarization in the future (build flow is prepared).
-- **No UI feature changes**: UI, English option, mixer, album cover and export match v0.2.6; **all 41 screenshots carried over** (`12-setup-firstrun` re-shot with the 0.2.7 package); CI now verifies the signature and DMG helper files. Full changelog: **[RELEASE_NOTES_v0.2.7.md](docs/RELEASE_NOTES_v0.2.7.md)**.
+- **In-app updates / mandatory upgrade**: ~1.2 s after startup the app silently checks the latest GitHub Release (up-to-date/failure stays quiet); **Settings → Software update** adds a manual check + release notes; a stable `latest > current` Release opens a **mandatory upgrade** modal (no close button, `Esc`/backdrop ignored — only **Upgrade now** or **Quit app**), showing Markdown notes, package name/size/SHA-256 and progress.
+- **One-click upgrade**: download the platform zip (macOS `-arm64.zip`/`-x64.zip`; Windows `-x64-win.zip`) → **SHA-256 verify** → extract → version/signature check (macOS `Info.plist` + `codesign --verify --deep --strict`; Windows version best-effort) → helper swaps & relaunches after exit; log `<userData>/logs/update.log`; no asset → **Open release page**; retry on failure; offline startup quiet, manual check errors.
+- **Fixes**: ① "Show in folder" under a symlinked `workspace` (realpath + lexical containment, still rejecting outside the root); ② "Copy path" in packaged Electron (native `copy_text` + `navigator.clipboard`/`execCommand` fallbacks).
+- **Compatibility / limits**: **updates start with v0.2.8** (v0.2.7 and earlier must install v0.2.8 manually once); packages only for macOS arm64/x64 + Windows x64 zip (`setup.exe` not used for auto-replace; Linux unsupported); **macOS auto-replace verified on real hardware (0.2.7→0.2.8 temp target); Windows auto-replace CI/static only**; still ad-hoc / not notarized; full changelog **[RELEASE_NOTES_v0.2.8.md](docs/RELEASE_NOTES_v0.2.8.md)**.
 
-**Earlier releases**: **v0.2.6 (2026-12-30; English UI option — Settings → Language: English / 简体中文, saves + reloads + persists across restarts, full English pages and visible backend messages, bilingual README, 41 shots)** — **v0.2.6 and earlier shipped an incompletely signed outer `.app`, so browser downloads may still show "damaged": run `xattr -dr com.apple.quarantine "/Applications/MusicCover Studio.app"` first or upgrade to v0.2.7**; v0.2.5 (album cover, project buttons, 192/197 mixer column, ±24 dB faders centered at 0 dB, clip hint); v0.2.3 (10-band EQ, merged progress, Master on top, issue #1 fixes); v0.2.2 (waveform scrubbing, brightness/dry-wet, 68 px action bar, horizontal track rows); v0.2.1 (de-electric, new name and icon). See [v0.2.6](docs/RELEASE_NOTES_v0.2.6.md) / [v0.2.5](docs/RELEASE_NOTES_v0.2.5.md) / [v0.2.3](docs/RELEASE_NOTES_v0.2.3.md) / [v0.2.2](docs/RELEASE_NOTES_v0.2.2.md) / [v0.2.1](docs/RELEASE_NOTES_v0.2.1.md).
+**Earlier releases**: **v0.2.7 (2026-12-30; fixes the macOS "damaged" dialog — ad-hoc signing, first-launch allow, `Open MusicCover Studio.command`, `FIRST LAUNCH.txt`, `xattr`; website links; 41 shots)**; v0.2.6 (2026-12-30; English UI option — Settings → Language: English / 简体中文, reloads + persists, full English pages + backend messages; 41 shots) — **v0.2.6 and earlier shipped an incompletely signed outer `.app`, so downloads may still show "damaged": run `xattr -dr com.apple.quarantine "/Applications/MusicCover Studio.app"` first or upgrade to v0.2.7/v0.2.8**; v0.2.5 (album cover/project buttons/192–197 column/±24 dB centered); v0.2.3 (10-band EQ/merged progress/Master on top/issue #1); v0.2.2 (waveform/brightness/dry-wet); v0.2.1 (de-electric/new name). See [v0.2.7](docs/RELEASE_NOTES_v0.2.7.md) / [v0.2.6](docs/RELEASE_NOTES_v0.2.6.md) / [v0.2.5](docs/RELEASE_NOTES_v0.2.5.md) / [v0.2.3](docs/RELEASE_NOTES_v0.2.3.md) / [v0.2.2](docs/RELEASE_NOTES_v0.2.2.md) / [v0.2.1](docs/RELEASE_NOTES_v0.2.1.md).
 
 ## Known limitations
 
@@ -150,13 +150,13 @@ Detailed docs are currently written in **Simplified Chinese**; this README cover
 | --- | --- |
 | [QUICKSTART.md](docs/QUICKSTART.md) | Getting started: install, page-by-page walkthrough, FAQ |
 | [INSTALL.md](docs/INSTALL.md) | Install/troubleshooting, model downloads and mirrors, FAQ |
-| [RELEASE_NOTES_v0.2.7.md](docs/RELEASE_NOTES_v0.2.7.md) · [v0.2.6](docs/RELEASE_NOTES_v0.2.6.md) · [v0.2.5](docs/RELEASE_NOTES_v0.2.5.md) | v0.2.7 (current release, 2026-12-30): macOS signing/first-launch fix, CI 6-asset checksums, CI and known limits; v0.2.6 (history, 2026-12-30): English UI changelog; v0.2.5 (history): historical checksums |
+| [RELEASE_NOTES_v0.2.8.md](docs/RELEASE_NOTES_v0.2.8.md) · [v0.2.7](docs/RELEASE_NOTES_v0.2.7.md) · [v0.2.6](docs/RELEASE_NOTES_v0.2.6.md) · [v0.2.5](docs/RELEASE_NOTES_v0.2.5.md) | v0.2.8 (current release, 2027-01-02): in-app updates / mandatory upgrade / release notes + reveal/copy fixes, CI 6-asset checksums, CI and known limits; v0.2.7 (history, 2026-12-30): macOS signing/first-launch fix; v0.2.6 (history): English UI; v0.2.5 (history): historical checksums |
 | [PRODUCT.md](docs/PRODUCT.md) · [ACCEPTANCE.md](docs/ACCEPTANCE.md) · [I18N.md](docs/I18N.md) | Product spec and feature reference; acceptance checklist and release acceptance; v0.2.6 interface-English conventions, glossary, scope & limits |
 | [DE_FAKE.md](docs/DE_FAKE.md) · [MIXER_DSP.md](docs/MIXER_DSP.md) | "Fake/muffled" causes and fixes; brightness/dry-wet/10-band EQ and ±24 dB gain chain |
-| [QA_REPORT.md](docs/QA_REPORT.md) · [REVIEW.md](docs/REVIEW.md) | Test evidence (v0.2.7 release acceptance §0.3k, 379,310 B/21:41:15: 1444/1444, 0 failed, 41 shots, quality 37/41; local candidate §0.3j, 361,351 B/21:17:14: 1433/1433; v0.2.6 release acceptance §0.3i, 344,722 B/16:51:54: 1352/1352; v0.2.5 §0.3g) and engineering review (part 13: local candidate 2026-12-30 21:18 + release approved 2026-12-30 21:40 (sign-off 2); part 12 v0.2.6 release approved; part 11) |
+| [QA_REPORT.md](docs/QA_REPORT.md) · [REVIEW.md](docs/REVIEW.md) | Test evidence (v0.2.8 release acceptance §0.3m / local candidate §0.3l; v0.2.7 release acceptance §0.3k, 379,310 B/21:41:15: 1444/1444, 41 shots, quality 37/41; v0.2.6 release acceptance §0.3i, 344,722 B/16:51:54: 1352/1352; v0.2.5 §0.3g) and engineering review (part 14 v0.2.8; part 13 v0.2.7 release approved; part 12 v0.2.6 release approved; part 11) |
 | [ELECTRON.md](docs/ELECTRON.md) · [UI_NOTES.md](docs/UI_NOTES.md) · [COVER_IMPL.md](docs/COVER_IMPL.md) | Electron architecture and packaging, UI notes, album-cover implementation |
 | [RELEASE_NOTES_v0.2.3.md](docs/RELEASE_NOTES_v0.2.3.md) · [ISSUE1_FIX.md](docs/ISSUE1_FIX.md) | v0.2.3 historical release notes; issue #1 fix record |
-| [docs/screenshots/](docs/screenshots/) | 41 real Electron screenshots (v0.2.7: `12-setup-firstrun` re-shot with the 0.2.7 package; the rest carried over from v0.2.6) |
+| [docs/screenshots/](docs/screenshots/) | **43** real Electron screenshots (v0.2.8 adds 42 mandatory update modal / 43 Settings · Software update; the rest carried over from v0.2.7) |
 
 ## License & Credits
 

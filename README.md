@@ -21,16 +21,16 @@
 
 **MusicCover Studio** 是一个本地优先的 AI 翻唱桌面应用：上传一首歌，完成人声/伴奏分离、去混响降噪、RVC 换声（或训练自己的音色）、10 段 EQ 混音，最后导出 WAV / MP3。从导入到导出都在你的电脑上完成，**音频不上传云端**。
 
-当前版本 **v0.2.7（2026-12-30）**：修复 macOS 下载后「已损坏，无法移到废纸篓」——完整 **ad-hoc 深度签名** + 首次放行指引（系统设置 → 隐私与安全性 → 仍要打开 / DMG 内 `Open MusicCover Studio.command` / `FIRST LAUNCH.txt` / `xattr` 备选）+ 首启不写 `__pycache__`（保持封签有效）；**无 UI 功能变化**（英文界面与 41 张截图沿用 v0.2.6）。macOS 12+（Apple Silicon 已实机验证）与 Windows 10/11 x64（CI 构建）可用。
+当前版本 **v0.2.8（2027-01-02）**：新增**应用内更新**（启动自动检测 / 设置 → 软件更新手动检查 / 强制升级弹窗 + 更新日志 + 一键升级：下载→SHA-256 校验→解压/版本与签名校验→替换并重启），并修复「在文件夹中显示」（软链 workspace）与「复制路径」（原生剪贴板）；其余沿用 v0.2.7（ad-hoc 深度签名/首次放行/官网链接/43 图）。macOS 12+（Apple Silicon 已实机验证）与 Windows 10/11 x64（CI 构建）可用。
 
 ## 快速入口
 
 | 用途 | 链接 |
 | --- | --- |
 | 官网（GitHub Pages） | <https://naiteiy.github.io/music-cover/> |
-| 下载最新版（v0.2.7）· 更新日志 / 校验值 | <https://github.com/Naiteiy/music-cover/releases/tag/v0.2.7> · [RELEASE_NOTES_v0.2.7.md](docs/RELEASE_NOTES_v0.2.7.md) |
+| 下载最新版（v0.2.8）· 更新日志 / 校验值 | <https://github.com/Naiteiy/music-cover/releases/tag/v0.2.8> · [RELEASE_NOTES_v0.2.8.md](docs/RELEASE_NOTES_v0.2.8.md) |
 | 新手教程 · 安装与排错 | [docs/QUICKSTART.md](docs/QUICKSTART.md) · [docs/INSTALL.md](docs/INSTALL.md) |
-| 界面截图（41 张） | [docs/screenshots/](docs/screenshots/) |
+| 界面截图（43 张） | [docs/screenshots/](docs/screenshots/) |
 | 产品规格与验收 | [docs/PRODUCT.md](docs/PRODUCT.md) · [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) |
 | 问题反馈 | [GitHub Issues](https://github.com/Naiteiy/music-cover/issues) |
 
@@ -47,7 +47,7 @@
 
 ## 主要界面
 
-> 点击缩略图查看大图；全部 **41 张**真实 Electron 截图（v0.2.6：新增 36–41 语言切换 / 英文界面；v0.2.5：33–35 封面 / 左列 / 音量居中）见 [docs/screenshots/](docs/screenshots/)。
+> 点击缩略图查看大图；全部 **43 张**真实 Electron 截图（v0.2.8：新增 42 强制更新弹窗 / 43 设置·软件更新，重拍 11/37；v0.2.6：36–41 语言切换 / 英文界面；v0.2.5：33–35 封面 / 左列 / 音量居中）见 [docs/screenshots/](docs/screenshots/)。
 
 <table>
   <tr>
@@ -60,13 +60,13 @@
     <td align="center"><a href="docs/screenshots/05-project-voice.png"><img src="docs/screenshots/05-project-voice.png" width="200" alt="项目 · 音色（RVC 换声）"></a><br><sub>项目 · 音色（RVC 换声）</sub></td>
     <td align="center"><a href="docs/screenshots/28-mixer-master-eq.png"><img src="docs/screenshots/28-mixer-master-eq.png" width="200" alt="项目 · 混音台 + 10 段 EQ"></a><br><sub>项目 · 混音台 + 10 段 EQ</sub></td>
     <td align="center"><a href="docs/screenshots/07-tool-separate.png"><img src="docs/screenshots/07-tool-separate.png" width="200" alt="工具 · 分离台"></a><br><sub>工具 · 分离台</sub></td>
-    <td align="center"><a href="docs/screenshots/29-tool-voice-demuffle.png"><img src="docs/screenshots/29-tool-voice-demuffle.png" width="200" alt="工具 · 音色转换（清晰人声）"></a><br><sub>工具 · 音色转换（清晰人声）</sub></td>
+    <td align="center"><a href="docs/screenshots/43-settings-update.png"><img src="docs/screenshots/43-settings-update.png" width="200" alt="设置 · 软件更新"></a><br><sub>设置 · 软件更新</sub></td>
   </tr>
   <tr>
     <td align="center"><a href="docs/screenshots/09-tool-train.png"><img src="docs/screenshots/09-tool-train.png" width="200" alt="工具 · 人声训练"></a><br><sub>工具 · 人声训练</sub></td>
     <td align="center"><a href="docs/screenshots/10-tool-mixer.png"><img src="docs/screenshots/10-tool-mixer.png" width="200" alt="工具 · 混音台"></a><br><sub>工具 · 混音台</sub></td>
     <td align="center"><a href="docs/screenshots/11-settings.png"><img src="docs/screenshots/11-settings.png" width="200" alt="设置"></a><br><sub>设置</sub></td>
-    <td align="center"><a href="docs/screenshots/31-settings-warning-download.png"><img src="docs/screenshots/31-settings-warning-download.png" width="200" alt="设置 · 缺失依赖一键下载"></a><br><sub>设置 · 缺失依赖一键下载</sub></td>
+    <td align="center"><a href="docs/screenshots/42-update-modal.png"><img src="docs/screenshots/42-update-modal.png" width="200" alt="更新 · 强制升级弹窗"></a><br><sub>更新 · 强制升级弹窗</sub></td>
   </tr>
   <tr>
     <td align="center"><a href="docs/screenshots/06-project-mixer.png"><img src="docs/screenshots/06-project-mixer.png" width="200" alt="项目 · 混音（4 行左列 + 封面）"></a><br><sub>项目 · 混音（4 行左列 + 封面）</sub></td>
@@ -84,13 +84,13 @@
 
 ## 下载与安装
 
-到 **[Releases v0.2.7](https://github.com/Naiteiy/music-cover/releases/tag/v0.2.7)** 下载（2026-12-30 发布）：
+到 **[Releases v0.2.8](https://github.com/Naiteiy/music-cover/releases/tag/v0.2.8)** 下载（2027-01-02 发布）：
 
 | 平台 | 推荐下载 | 说明 |
 |---|---|---|
-| macOS Apple Silicon | `MusicCover.Studio-0.2.7-arm64.dmg` | 已实机验证；免安装版用 `…-arm64.zip` |
-| macOS Intel | `MusicCover.Studio-0.2.7-x64.dmg` | CI 构建，未实机验证 |
-| Windows 10/11 x64 | `MusicCover.Studio-0.2.7-x64-setup.exe` | CI 构建，未实机验证；免安装版用 `…-x64-win.zip` |
+| macOS Apple Silicon | `MusicCover.Studio-0.2.8-arm64.dmg` | 已实机验证；免安装版用 `…-arm64.zip` |
+| macOS Intel | `MusicCover.Studio-0.2.8-x64.dmg` | CI 构建，未实机验证 |
+| Windows 10/11 x64 | `MusicCover.Studio-0.2.8-x64-setup.exe` | CI 构建，未实机验证；免安装版用 `…-x64-win.zip` |
 
 1. 下载 DMG 打开 → 把 **MusicCover Studio** 拖入「应用程序」。DMG 内附 **`FIRST LAUNCH.txt`**（首次打开说明）与 **`Open MusicCover Studio.command`**（首次打开脚本）。**当前构建为 ad-hoc 本地签名、未做 Apple 公证**（未签名/未公证；无 Developer ID）。
 2. **首次打开**：v0.2.7 起不再提示「已损坏」。若提示「无法验证开发者 / Apple 无法验证」→ **系统设置 → 隐私与安全性 → 仍要打开**（确认一次即可）；或双击 DMG 内 **`Open MusicCover Studio.command`**（自动安装/升级到 v0.2.7、清除 quarantine 并打开；旧版运行中会提示先退出，数据保留；若脚本被拦截 → 右键 → 打开）；终端备选 `xattr -dr com.apple.quarantine "/Applications/MusicCover Studio.app"`。
@@ -98,18 +98,18 @@
 4. 环境与模型就绪后可**离线使用**；项目、模型与导出文件默认保存在 `~/Library/Application Support/MusicCover Studio/`。
 
 <details>
-<summary>SHA-256 校验值（v0.2.7 · 6 个 CI 附件；与 Release 页一致）</summary>
+<summary>SHA-256 校验值（v0.2.8 · 6 个 CI 附件；与 Release 页一致）</summary>
 
 | 附件 | bytes | SHA-256 |
 |---|---|---|
-| `MusicCover.Studio-0.2.7-arm64.dmg` | 131,963,222 | `28bfc763833781f4c62c6fd516e4ce2b3cce294895172f8d9f6bf9882a3b0d59` |
-| `MusicCover.Studio-0.2.7-arm64.zip` | 117,936,312 | `c706c5ec8807a222cae452c3e7e737f012b2b2f22f1be76f392348c4d3a700c4` |
-| `MusicCover.Studio-0.2.7-x64.dmg` | 139,279,094 | `d1cfc72aacba68bec7cd85568d6180872c54e61c9f12df07f53d0adfcc51581f` |
-| `MusicCover.Studio-0.2.7-x64.zip` | 123,861,625 | `2e67c98932fb4603dd8beea0745a0a0bfd615536308f9e3b59c9965074a7601a` |
-| `MusicCover.Studio-0.2.7-x64-setup.exe` | 121,998,608 | `46f53e728956c16b560c80ba866b25e0d8d8722eebf142212292d137f10f11ca` |
-| `MusicCover.Studio-0.2.7-x64-win.zip` | 154,081,886 | `a04a68c46e0c23c38cc645a3d9b5f999db6978b5870ab8e264c2772c7e7e8328` |
+| `MusicCover.Studio-0.2.8-arm64.dmg` | 131,985,331 | `5abd018c82b7c902e17e39da7c1b194405831cdb14601246d8c32e9026ec7450` |
+| `MusicCover.Studio-0.2.8-arm64.zip` | 117,957,797 | `fe45571744574b090693fc0765a03765c1d69c19376c545b7e1ac2e80a0a174d` |
+| `MusicCover.Studio-0.2.8-x64.dmg` | 139,319,116 | `11bdb9493b12ad2dbea259dcec6e1f1078b7f3bd86dde989e12dac887ad05a5a` |
+| `MusicCover.Studio-0.2.8-x64.zip` | 123,883,120 | `a87a40a575b9149c7a896d0659dee0cfe45c7d286eba7e846c834571a6add295` |
+| `MusicCover.Studio-0.2.8-x64-setup.exe` | 122,016,998 | `2396b29f608db11ce13434671854f00a993206a4232f5366888b79e9ec9bf515` |
+| `MusicCover.Studio-0.2.8-x64-win.zip` | 154,103,324 | `caa66c8d66261c531ac5722009fc4c36e586dcb08e4180249d5956316ce11c13` |
 
-macOS：`shasum -a 256 <file>`；Windows：`Get-FileHash <file> -Algorithm SHA256`。**更新日志 / 完整发布说明见 [RELEASE_NOTES_v0.2.7.md](docs/RELEASE_NOTES_v0.2.7.md)**。
+macOS：`shasum -a 256 <file>`；Windows：`Get-FileHash <file> -Algorithm SHA256`。**更新日志 / 完整发布说明见 [RELEASE_NOTES_v0.2.8.md](docs/RELEASE_NOTES_v0.2.8.md)**。
 
 </details>
 
@@ -124,14 +124,14 @@ npm run dist:mac                       # 打包 macOS（输出 release/）
 npm run dist:win                       # 打包 Windows（需在 Windows 或 CI）
 ```
 
-## v0.2.7 更新（2026-12-30）
+## v0.2.8 更新（2027-01-02）
 
-- **修复 macOS「已损坏，无法移到废纸篓」**：外层 `.app` 现做完整 **ad-hoc 深度签名**（`codesign --verify --deep --strict` 通过；`Identifier=com.naiteiy.musiccover`、`Signature=adhoc`、Sealed Resources）；Gatekeeper 不再误报损坏，改为标准「无法验证开发者 / Apple 无法验证」提示；子进程设 `PYTHONDONTWRITEBYTECODE=1`，首启后不在 app 内写 `__pycache__`，保持封签有效。
-- **首次放行**：**系统设置 → 隐私与安全性 → 仍要打开**（一次即可，无需关闭 Gatekeeper）；DMG 内置 **`Open MusicCover Studio.command`**（复制到 Applications、清除 quarantine、打开；被拦截可右键打开）与 **`FIRST LAUNCH.txt`**（中英步骤，含「已损坏」排查与 v0.2.6 说明）；终端备选 `xattr -dr com.apple.quarantine "/Applications/MusicCover Studio.app"`。系统设置显示「已阻止 MusicCover Studio.app 以保护 Mac」+「仍要打开」。
-- **仍为 ad-hoc 本地签名、未做 Developer ID / 公证**：首次需用户放行一次，**不是静默安装**；后续配置 `CSC_LINK`/`CSC_NAME` 后构建自动改用正式 Developer ID 签名并可在未来接 notarize（构建流程已预留）。
-- **无 UI 功能变化**：界面/英文选项/混音/封面/导出等与 v0.2.6 一致；**41 张截图沿用**（`12-setup-firstrun` 随 0.2.7 包重拍）；CI 增加签名与 DMG 辅助文件校验；完整更新日志见 **[RELEASE_NOTES_v0.2.7.md](docs/RELEASE_NOTES_v0.2.7.md)**。
+- **应用内更新 / 强制升级**：启动约 1.2s 后自动检测 GitHub 最新 Release（已最新/失败不打扰）；**设置 → 软件更新** 可手动检查、看更新日志；检测到正式新版（`latest > current`）即弹**强制升级**弹窗（无关闭按钮、`Esc`/遮罩无效；只能「立即升级」或「退出应用」），展示更新日志（Markdown）、包名/大小/SHA-256 与下载进度。
+- **一键升级**：下载对应平台 zip（macOS `-arm64.zip`/`-x64.zip`；Windows `-x64-win.zip`）→ **SHA-256 校验** → 解压 → 版本/签名校验（macOS `Info.plist`+`codesign --verify --deep --strict`；Windows 版本 best-effort）→ helper 等旧进程退出后替换并重启；日志 `<userData>/logs/update.log`；无平台包→「打开发布页」；失败可重试；离线启动静默、手动检查报错。
+- **修复**：①「在文件夹中显示」在软链 `workspace` 下误判越界（realpath+词法双判，根外仍拒绝）；②「复制路径」在打包 Electron 下失败（原生 `copy_text` + `navigator.clipboard`/`execCommand` 回退）。
+- **兼容/限制**：**更新自 v0.2.8 起生效**（v0.2.7 及更早需先手动装 v0.2.8 一次）；包仅 macOS arm64/x64 + Windows x64 zip（`setup.exe` 不用于自动替换；Linux 不支持）；**macOS 自动替换已实机验证（0.2.7→0.2.8 临时目标），Windows 自动替换仅 CI/静态验证、未实机**；仍 ad-hoc 未公证；其余沿用 v0.2.7；完整更新日志见 **[RELEASE_NOTES_v0.2.8.md](docs/RELEASE_NOTES_v0.2.8.md)**。
 
-**更早版本**：**v0.2.6（2026-12-30 发布；应用页面英文选项——设置 → 界面语言 English/简体中文、切换保存+刷新+重启保持、全站英文含后端可见消息、双语 README、41 图）**——**v0.2.6 及更早外层 `.app` 未完整签名，下载后可能提示「已损坏」：先 `xattr -dr com.apple.quarantine "/Applications/MusicCover Studio.app"` 或直接升级 v0.2.7**；v0.2.5（专辑封面、项目页按钮、混音台左列 192/197、±24 dB 0 dB 居中、削波提示）；v0.2.3（10 段 EQ、进度合并、Master 置顶、issue #1 修复）；v0.2.2（波形拖动、透亮度/干湿度、68px 底栏、横向轨道行）；v0.2.1（去电音、新名与图标）。见 [v0.2.6](docs/RELEASE_NOTES_v0.2.6.md) / [v0.2.5](docs/RELEASE_NOTES_v0.2.5.md) / [v0.2.3](docs/RELEASE_NOTES_v0.2.3.md) / [v0.2.2](docs/RELEASE_NOTES_v0.2.2.md) / [v0.2.1](docs/RELEASE_NOTES_v0.2.1.md)。
+**更早版本**：**v0.2.7（2026-12-30 发布；修复「已损坏」——ad-hoc 深度签名/首次放行/`Open MusicCover Studio.command`/`FIRST LAUNCH.txt`/`xattr`；官网链接；41 图）**；v0.2.6（2026-12-30 发布；应用页面英文选项——设置 → 界面语言 English/简体中文、切换保存+刷新+重启保持、全站英文含后端可见消息；41 图）——**v0.2.6 及更早外层 `.app` 未完整签名，下载后可能「已损坏」：先 `xattr -dr com.apple.quarantine "/Applications/MusicCover Studio.app"` 或升级 v0.2.7/v0.2.8**；v0.2.5（封面/项目页按钮/左列 192·197/±24 dB 居中/削波提示）；v0.2.3（10 段 EQ/进度合并/Master 置顶/issue #1）；v0.2.2（波形拖动/透亮度/干湿度/68px 底栏）；v0.2.1（去电音/新名与图标）。见 [v0.2.7](docs/RELEASE_NOTES_v0.2.7.md) / [v0.2.6](docs/RELEASE_NOTES_v0.2.6.md) / [v0.2.5](docs/RELEASE_NOTES_v0.2.5.md) / [v0.2.3](docs/RELEASE_NOTES_v0.2.3.md) / [v0.2.2](docs/RELEASE_NOTES_v0.2.2.md) / [v0.2.1](docs/RELEASE_NOTES_v0.2.1.md)。
 
 ## 已知限制
 
@@ -150,13 +150,13 @@ npm run dist:win                       # 打包 Windows（需在 Windows 或 CI�
 | [README.en.md](README.en.md) · [docs/I18N.md](docs/I18N.md) | English overview（英文简介）；v0.2.6 界面英文约定/术语表/范围与限制 |
 | [QUICKSTART.md](docs/QUICKSTART.md) | 新手教程：安装、各页面操作、常见问题 FAQ |
 | [INSTALL.md](docs/INSTALL.md) | 安装/排错、模型下载与国内镜像、FAQ |
-| [RELEASE_NOTES_v0.2.7.md](docs/RELEASE_NOTES_v0.2.7.md) · [v0.2.6](docs/RELEASE_NOTES_v0.2.6.md) · [v0.2.5](docs/RELEASE_NOTES_v0.2.5.md) | v0.2.7（当前已发布，2026-12-30）：macOS 签名/首次打开修复更新日志、下载校验（CI 6 附件）、CI 与已知限制；v0.2.6（历史，2026-12-30 发布）：界面英文选项更新日志；v0.2.5（历史）：历史校验 |
+| [RELEASE_NOTES_v0.2.8.md](docs/RELEASE_NOTES_v0.2.8.md) · [v0.2.7](docs/RELEASE_NOTES_v0.2.7.md) · [v0.2.6](docs/RELEASE_NOTES_v0.2.6.md) · [v0.2.5](docs/RELEASE_NOTES_v0.2.5.md) | v0.2.8（当前已发布，2027-01-02）：应用内更新/强制升级/更新日志 + reveal/剪贴板修复，下载校验（CI 6 附件）、CI 与已知限制；v0.2.7（历史，2026-12-30 发布）：macOS 签名/首次打开修复；v0.2.6（历史）：界面英文选项；v0.2.5（历史）：历史校验 |
 | [PRODUCT.md](docs/PRODUCT.md) · [ACCEPTANCE.md](docs/ACCEPTANCE.md) | 产品规格与完整功能说明；验收清单与发布验收 |
 | [DE_FAKE.md](docs/DE_FAKE.md) · [MIXER_DSP.md](docs/MIXER_DSP.md) | “假/闷”成因与优化；透亮度/干湿度/10 段 EQ 与 ±24 dB 增益链路 |
-| [QA_REPORT.md](docs/QA_REPORT.md) · [REVIEW.md](docs/REVIEW.md) | 测试证据（v0.2.7 发布验收 §0.3k 定稿 379,310B/21:41:15：1444/1444、0 failed、41 图、quality 37/41；本地候选 §0.3j 定稿 361,351B/21:17:14：1433/1433；v0.2.6 发布验收 §0.3i 定稿 344,722B/16:51:54：1352/1352；v0.2.5 §0.3g）与评审（第十三部分：本地候选 2026-12-30 21:18 + 2026-12-30 21:40 发布通过（签署二）；第十二部分 v0.2.6 发布通过；第十一部分） |
+| [QA_REPORT.md](docs/QA_REPORT.md) · [REVIEW.md](docs/REVIEW.md) | 测试证据（v0.2.8 发布验收 §0.3m / 本地候选 §0.3l；v0.2.7 发布验收 §0.3k 定稿 379,310B/21:41:15：1444/1444、41 图、quality 37/41；v0.2.6 发布验收 §0.3i 定稿 344,722B/16:51:54：1352/1352；v0.2.5 §0.3g）与评审（第十四部分 v0.2.8；第十三部分 v0.2.7 发布通过；第十二部分 v0.2.6 发布通过；第十一部分） |
 | [ELECTRON.md](docs/ELECTRON.md) · [UI_NOTES.md](docs/UI_NOTES.md) · [COVER_IMPL.md](docs/COVER_IMPL.md) | Electron 架构与打包、界面实现备注、专辑封面技术记录 |
 | [RELEASE_NOTES_v0.2.3.md](docs/RELEASE_NOTES_v0.2.3.md) · [ISSUE1_FIX.md](docs/ISSUE1_FIX.md) | v0.2.3 历史发布说明；Issue #1 技术修复记录 |
-| [docs/screenshots/](docs/screenshots/) | 41 张真实 Electron 截图（v0.2.7：`12-setup-firstrun` 随 0.2.7 包重拍，其余沿用 v0.2.6） |
+| [docs/screenshots/](docs/screenshots/) | **43 张**真实 Electron 截图（v0.2.8：新增 42 强制更新弹窗 / 43 设置·软件更新；其余沿用 v0.2.7） |
 
 ## 许可与致谢
 

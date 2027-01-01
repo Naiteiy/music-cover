@@ -34,7 +34,7 @@ v0.2.8 让应用可以自己检查并升级到新的 GitHub Release：启动时�
 
 - **6 附件**：GitHub Release API 返回的 `digest`（SHA-256）与大小与上表逐项一致；`/releases/latest` 返回 `v0.2.8`（6 附件 / 非 draft / 非 prerelease / Latest）。
 - **本机 0.2.8 构建**：`web/dist` = `index-Wk12qpGC.js`（689,313 B）/`style-CLF0CzpK.css`（157,957 B）；Info.plist `0.2.8`；`codesign --verify --deep --strict` 通过；已安装到 `/Applications`。
-- **真实更新检测**：安装版 0.2.8 对真实 `https://api.github.com/repos/Naiteiy/music-cover/releases/latest` 手动检查返回「已是最新版本 v0.2.8」；以 `MC_UPDATE_CURRENT_VERSION=0.2.7` 触发时强制弹窗正确显示 `v0.2.7 → v0.2.8`、**真实 Release 更新日志**、更新包名/大小/SHA-256。
+- **真实更新检测**：安装版 0.2.8 对真实 `https://api.github.com/repos/Naiteiy/music-cover/releases/latest` 启动静默检测无打扰、设置页手动检查返回「已是最新版本 v0.2.8」；以 `MC_UPDATE_CURRENT_VERSION=0.2.7` 触发（真实 feed，仅 dry、不点下载）时强制弹窗正确显示 `v0.2.7 → v0.2.8`、**真实 Release 更新日志**（标题/表格/`Refs #1` 均渲染）、**真实资产** `MusicCover.Studio-0.2.8-arm64.zip`（112.5 MB / SHA-256 `fe455717…`）。
 - **完整一键升级流程**：下载（进度）→ SHA-256 校验 → 解压 → Info.plist 版本 + `codesign --verify --deep --strict` → helper 等旧进程退出→替换 0.2.7 目标副本→重启钩子；已在同一构建/同一代码路径用本地 mock feed + 同规格 0.2.8 zip 端到端验证（`0.2.7 → 0.2.8`、helper log `swapped app ok`、目标 Info.plist 0.2.8、无残留备份）。
 - **网络说明**：本机测试网络对 GitHub 资产 CDN（`release-assets.githubusercontent.com`）限速约 30 KB/s，真实 118 MB 资产未在本机跑完下载（API asset URL 本身可用 206；正常用户网络不受此限）；真实 Release 的检测/更新日志/资产选择已实测，下载与替换代码路径由上述 mock 全流程与真实 feed 组合覆盖。
 
@@ -81,6 +81,10 @@ v0.2.8 让应用可以自己检查并升级到新的 GitHub Release：启动时�
 - **网络**：检测/下载需访问 `api.github.com` 与 GitHub 资产域名；受限网络下可手动从 Release 页下载。若 API 未返回 `digest`，则跳过 SHA-256 校验（结果标记 `verified=false`）。
 - **强制升级语义**：发现新版本后弹窗不可关闭，只能升级或退出应用；用户退出后下次启动会再次检测并弹出（联网条件下），不会跳过。
 - 其余功能边界与 v0.2.7 相同（i18n 仅 zh/en；原始日志/用户数据不译；封面仅内嵌；历史项目不自动补封面等）。
+
+### 截图
+
+- v0.2.8 新增 **`42-update-modal`**（强制升级弹窗 + 真实更新日志）与 **`43-settings-update`**（设置·软件更新卡），并重拍 `11-settings` / `37-settings-en`；其余截图沿用 v0.2.7，共 **43 张**（见 `docs/screenshots/`）。
 
 ### 文档与资源
 
