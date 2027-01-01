@@ -15,7 +15,7 @@
 ┌──────────────────────────── Electron 主进程（electron/main.js）────────────────────────────┐
 │  BrowserWindow（web/dist/index.html, file://）                                              │
 │    ├─ preload（electron/preload.js, sandbox + contextIsolation）                            │
-│    │    └─ contextBridge → window.musicCover（冻结；28 个方法）                              │
+│    │    └─ contextBridge → window.musicCover（冻结；30 个方法）                              │
 │    │         ├─ 后端方法：ipcRenderer.invoke('mc:rpc', method, args)                        │
 │    │         └─ 原生方法：ipcRenderer.invoke('mc:native', method, args)                     │
 │    ├─ IPC 校验：sender / mainFrame / file:// 本应用 URL / 方法白名单 / 参数数组               │
@@ -142,7 +142,7 @@ window.musicCover = {
   isElectron: true,
   platform: "darwin" | "win32" | "linux",
   versions: { electron, chrome, node, app },
-  api: { /* 17 后端 + 11 原生 = 28 个方法，全部返回 Promise */ },
+  api: { /* 18 后端 + 12 原生 = 30 个方法，全部返回 Promise */ },
 }
 ```
 
@@ -453,7 +453,7 @@ npm run electron:dev --silent -- --rpc-script /tmp/mock_rpc.py --headless --test
 - 导航：`will-navigate` / `will-redirect` 只允许本应用 `file://.../web/dist/index.html`（`URL.pathname` 匹配且 `host === ''`）；其它 URL 阻止，`http(s)` 交系统浏览器（`shell.openExternal`，仅 http/https）。
 - 新窗口：`setWindowOpenHandler` 一律 `deny`（http/https 交系统浏览器；`file://` 等直接拒绝）；`will-attach-webview` 拒绝。
 - 权限：`session.defaultSession.setPermissionRequestHandler` / `setPermissionCheckHandler` 一律拒绝（媒体、通知、剪贴板读取等）。
-- IPC：`event.sender === win.webContents`、主框架（`frame.parent` 为空）、`file://` 本应用 URL（`isTrustedEvent`）；`mc:bootstrap` 仅校验 sender（preload 阶段 URL 可能为空）；`mc:rpc` 校验 method ∈ 17 后端白名单且 args 为数组、参数可序列化；`mc:native` 校验 method ∈ 11 原生白名单；`mc:qa-shot`/`mc:qa-resize` 额外要求 QA 模式；`mc:rpc`/`mc:native`/`mc:qa-*` 返回 `{ok, result|error}` 信封。
+- IPC：`event.sender === win.webContents`、主框架（`frame.parent` 为空）、`file://` 本应用 URL（`isTrustedEvent`）；`mc:bootstrap` 仅校验 sender（preload 阶段 URL 可能为空）；`mc:rpc` 校验 method ∈ 18 后端白名单且 args 为数组、参数可序列化；`mc:native` 校验 method ∈ 12 原生白名单；`mc:qa-shot`/`mc:qa-resize` 额外要求 QA 模式；`mc:rpc`/`mc:native`/`mc:qa-*` 返回 `{ok, result|error}` 信封。
 - 原生参数：`reveal` 仅 `data_dir`/`engines_dir` 内已存在路径；`pick_files` filters 固定三档；staging 文件名清洗（去路径分隔符/控制字符、限长）、重名后缀、失败清理；`run_setup` 以参数数组 spawn（无 shell 注入），脚本路径在 `app_dir/scripts/`；`--setup-args`/`MUSIC_COVER_SETUP_ARGS` 仅 QA 模式生效；`run_setup` 防重入。
 - CSP：生产 `web/index.html` 含  
   `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'`。  
@@ -676,7 +676,7 @@ npm run dist:win:dir
 | Electron 二进制 | `node_modules/electron/install.js` 经 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 安装成功；直启 `env -u ELECTRON_RUN_AS_NODE .../Electron --version` → `v45.8.2` |
 | 图标（v0.2.0 旧版，已被 v0.2.1 极简版替换） | `node scripts/build_icons.mjs` → `icon.png` 1024×1024 111KB、`icon.ico` 43KB（7 尺寸）、`icon.icns` 430KB、`web/public/brand-icon.svg` 2.6KB；`--check` 通过；目视 1024/96/64/48/32 与顶栏 34px 预览：石墨 squircle + 银白声波 + 灰环 + Logic 蓝弧线，小尺寸清晰、无紫青渐变/发光（旧版已废弃） |
 | `--app-version` / `--print-runtime` | dev 与 packaged 均正常；dev 默认 `python_found:true`（`engines/app-venv/bin/python`）；`--no-python` 与无效 `--python` → `python_found:false`；只读模式绕单实例锁实测通过 |
-| `window.musicCover` | `isElectron:true`、`platform:'darwin'`、`versions:{electron:'45.8.2',chrome:'156.0.8078.159',node:'24.24.0',app:'0.2.2'}`（v0.2.2 实测；v0.2.1 为 0.2.1）；API 28（后端 17 + 原生 11）；`__musicCoverQA` 仅在 QA 模式；preload 阶段 `mc:bootstrap` 实测拿到完整 versions/qa（sender 校验方案有效） |
+| `window.musicCover` | `isElectron:true`、`platform:'darwin'`、`versions:{electron:'45.8.2',chrome:'156.0.8078.159',node:'24.24.0',app:'0.2.2'}`（v0.2.2 实测；v0.2.1 为 0.2.1）；API 30（后端 18 + 原生 12）；`__musicCoverQA` 仅在 QA 模式；preload 阶段 `mc:bootstrap` 实测拿到完整 versions/qa（sender 校验方案有效） |
 | RPC 真实后端 | dev + packaged：`ping` → `{ok:true,version:'0.2.1'}`（v0.2.1 实测）；`get_state` 成功（engines uvr/rvc/多人声与项目数据）；`--no-python` 时 reject 干净中文 `Error`；stderr 落 `logs/python.log` |
 | `--headless` + `--test-js` | 成功；`capturePage` 输出 1440×920 PNG（约 207KB）；`__musicCoverQA.shot('01-missing-python')` 正常；`--screenshot` 输出 `TEST_SCREENSHOT` |
 | `--window-size` / resize | `--window-size 1280x800` → `window/content/inner 均 1280×800`；`resize(1200,760)`、`resize(1440,920)` 生效；`resize(800,500)` 钳制为 `1120×720`；`window_toggle_maximize` 返回 `true→false`，`window_is_maximized` 一致 |
@@ -685,7 +685,7 @@ npm run dist:win:dir
 | `run_setup` / `setup_status` | 真实调用 `scripts/setup_macos.sh --engines-dir <tmp> --yes`（`UV_BIN` 指定本机 uv + `MUSIC_COVER_SETUP_ARGS="--skip-app --skip-engines"`）：`{started:true}` → `state:'done'`，tail 含安装输出，`<userData>/logs/setup.log` 写入，settings 写到 `data_dir`；运行中二次调用返回「已在进行中」；退出时安装进程被终止（日志有「应用退出：终止安装脚本」） |
 | `reveal`/`open_workspace`/`pick_files` | `reveal('/etc/hosts')`→false；`reveal(data_dir)`→true（打开 Finder）；`open_workspace` 打开 data_dir；`pick_files` 对话框无法自动化点选，staging 逻辑静态审查+手动验证 |
 | 打包 `--dir` | 成功：`release/mac-arm64/MusicCover Studio.app` 265MB；Info.plist appId/name/version/icon 正确；`Resources/app` 内容符合 files 清单；无 engines/workspace/node_modules/tests |
-| 打包 app 启动 | 缺 Python 场景（空 engines dir）：窗口打开、`python_found:false`、ping reject 干净错误、API 28、截图正常；带真实 Python + dev 引擎 env：`ping`/`get_state` 成功、`engines.uvr/rvc:true`、deps=2（多人声模型未在临时 workspace）、`reveal` 限制正确、窗口控制正确 |
+| 打包 app 启动 | 缺 Python 场景（空 engines dir）：窗口打开、`python_found:false`、ping reject 干净错误、API 30、截图正常；带真实 Python + dev 引擎 env：`ping`/`get_state` 成功、`engines.uvr/rvc:true`、deps=2（多人声模型未在临时 workspace）、`reveal` 限制正确、窗口控制正确 |
 | `start_macos.command` / `dev_run_macos.sh` | `--app-version`、`--print-runtime`、`--print-runtime --no-python` 均正常；dev_run 后端 Python 为 `../envs/uvr/bin/python`；`unset ELECTRON_RUN_AS_NODE` 生效 |
 | `setup_macos.sh` | `--engines-dir`、`--yes`、`--skip-app/--skip-engines` 实测；Electron 健康检查改为 `ncmdump/sherpa_onnx/numpy/soundfile/requests/psutil`（无 pywebview）；`run_setup` 路径验证 |
 | `setup_windows.ps1` | 静态：PowerShell 7.7.1 AST 解析 `PARSE_OK`；`-EnginesDir`/`-Yes`/psutil/无 pywebview 变更已审；未实机 |
