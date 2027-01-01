@@ -29,6 +29,7 @@ import {
   state,
 } from '@/lib/store'
 import { toast } from '@/lib/toast'
+import { checkForUpdate, isUpdateSupported, updateState } from '@/lib/updater'
 import { useTaskRunner } from '@/lib/use-task-runner'
 import type { AppSettings, DepItem } from '@/lib/types'
 
@@ -262,7 +263,32 @@ async function savePaths(reset = false): Promise<void> {
 
 /* ------------------------------------------------------------ about */
 
-const versionText = computed(() => state.value.version || '0.2.7')
+const versionText = computed(() => state.value.version || '0.2.8')
+
+/* ------------------------------------------------------------ update */
+const updateSupported = computed(() => isUpdateSupported())
+const releaseNotesUrl = 'https://github.com/Naiteiy/music-cover/releases/latest'
+const updateStatusKind = computed<'idle' | 'ok' | 'warn' | 'err'>(() => {
+  if (updateState.checking) return 'idle'
+  if (updateState.phase === 'error') return 'err'
+  if (updateState.info?.hasUpdate) return 'warn'
+  if (updateState.info && updateState.lastCheckedAt) return 'ok'
+  return 'idle'
+})
+const updateStatusText = computed(() => {
+  if (!updateSupported.value) return t('当前环境不支持应用内更新（仅桌面应用可用）')
+  if (updateState.checking) return t('正在检查更新…')
+  if (updateState.phase === 'error') return updateState.error || t('检查更新失败')
+  if (updateState.info?.hasUpdate) return t('发现新版本 v{version}，请升级后继续使用。', { version: updateState.info.latest })
+  if (updateState.info && updateState.lastCheckedAt) {
+    return t('已是最新版本 v{version}', { version: updateState.info.current || updateState.info.latest || versionText.value })
+  }
+  return t('尚未检查更新，点击「检查更新」立即检测。')
+})
+async function onCheckUpdate(): Promise<void> {
+  if (updateState.checking || !updateSupported.value) return
+  await checkForUpdate({ manual: true })
+}
 const modeText = computed(() => (app.mock ? t('浏览器 Mock 演示模式（非真实后端）') : t('Electron 桌面应用')))
 const platformText = computed(() => platformLabel(state.value.platform || app.platform))
 const versionsText = computed(() => {
@@ -485,6 +511,55 @@ onBeforeUnmount(() => {
         <div class="field-hint">
           {{ t('说明：使用「选择文件」会先把文件复制到') }} <code class="inline-code">uploads/picked_*</code> {{ t('再交给后端；拖拽上传与模型导入也会复制到') }} <code class="inline-code">uploads/</code>{{ t('。这些副本不会自动删除，可定期在设置中打开工作区手动清理。') }}
         </div>
+    </section>
+
+    <!-- update (full-width group) -->
+    <section class="card card-pad" data-testid="settings-update">
+      <div class="page-section-head">
+        <div>
+          <div class="eyebrow">{{ t('UPDATE · 更新') }}</div>
+          <div class="page-section-title"><AppIcon name="download" :size="16" /> {{ t('软件更新') }}</div>
+        </div>
+        <span class="badge badge-accent">v{{ versionText }}</span>
+      </div>
+      <div class="update-row">
+        <div class="update-info">
+          <div class="up-line">
+            <span class="up-label">{{ t('当前版本') }}</span>
+            <span class="up-ver">v{{ versionText }}</span>
+          </div>
+          <div class="up-desc">
+            {{ updateSupported
+              ? t('应用会在启动时自动通过 GitHub 检测更新；发现新版本时会弹出强制升级提示。也可以在这里手动检查。')
+              : t('应用内更新仅桌面应用可用；当前为浏览器预览模式。') }}
+          </div>
+          <div class="up-status" :class="updateStatusKind">
+            <AppIcon :name="updateStatusKind === 'ok' ? 'check' : updateStatusKind === 'idle' ? 'info' : 'alert'" :size="13" />
+            <span>{{ updateStatusText }}</span>
+          </div>
+        </div>
+        <div class="update-actions">
+          <button
+            type="button"
+            class="btn btn-primary"
+            data-testid="settings-check-update"
+            :disabled="updateState.checking || !updateSupported"
+            @click="onCheckUpdate"
+          >
+            <span v-if="updateState.checking" class="spinner" />
+            <AppIcon v-else name="refresh" :size="14" />
+            {{ updateState.checking ? t('正在检查更新…') : t('检查更新') }}
+          </button>
+          <a class="btn" data-testid="settings-release-notes" :href="releaseNotesUrl" target="_blank" rel="noopener">
+            <AppIcon name="external" :size="14" />
+            {{ t('更新日志') }}
+          </a>
+        </div>
+      </div>
+      <div class="up-foot">
+        <span>{{ t('由 GitHub Releases 提供更新') }}</span>
+        <span class="faint">GitHub · Naiteiy/music-cover</span>
+      </div>
     </section>
 
     <!-- about (full-width group) -->
@@ -1071,7 +1146,86 @@ onBeforeUnmount(() => {
   word-break: break-word;
 }
 
+/* ---- v0.2.8 updater card ---- */
+.update-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.update-info {
+  flex: 1 1 360px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.up-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.up-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.up-ver {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.up-desc {
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--text-2);
+}
+.up-status {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  word-break: break-word;
+}
+.up-status svg {
+  flex: none;
+  margin-top: 1px;
+}
+.up-status.ok { color: #7fe08b; }
+.up-status.warn { color: #ffd58a; }
+.up-status.err { color: #ff9a92; }
+.update-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: none;
+}
+.up-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--muted);
+}
+
 @media (max-width: 900px) {
+  .update-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .update-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
   .issue-actions .warning-dl-btn {
     width: 100%;
     justify-content: center;

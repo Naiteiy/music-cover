@@ -1,9 +1,9 @@
-# MusicCover Studio · 安装指南（v0.2.7 已发布 · 2026-12-30）
+# MusicCover Studio · 安装指南（v0.2.8 已发布 · 2027-01-02）
 
 > 面向第一次使用的普通用户与想从源码运行/打包的进阶用户。**普通用户只需看「3.1 / 4.1 安装包」+「5. 首次启动」**；开发/打包/自动化/排错见后续章节。
-> **版本状态（重要）**：**已发布版本 = v0.2.7（2026-12-30）**（GitHub Release v0.2.7 → https://github.com/Naiteiy/music-cover/releases/tag/v0.2.7；tag `v0.2.7`→`1bfbe2f`（annotated `ce0559d2…`）；CI run 52758659433；6 附件；publishedAt 2026-12-30T13:30:05Z / 本地 21:30:05）——**下载/校验以 Release v0.2.7 为准**；**v0.2.6 为上一版本**（tag `v0.2.6`→`e72fb89`/CI run 52712337146/6 附件保留为历史）；v0.2.4 本地候选未单独发布/作废/历史。**关联 issue #1**：v0.2.3 修复随 v0.2.5/v0.2.6/v0.2.7 保留（`Refs #1`，**不自动关闭**）；issue 保持 **open**（comments 2）待反馈者验证后由维护者关闭。v0.2.7 修复「已损坏，无法移到废纸篓」：macOS ad-hoc 深度签名 + DMG 内 `Open MusicCover Studio.command`/`FIRST LAUNCH.txt` + 系统设置「仍要打开」+ `xattr` 备选 + 运行时不写 `__pycache__` 保持签名有效；保留 v0.2.6 全部功能（i18n 英文选项等）。
+> **版本状态（重要）**：**已发布版本 = v0.2.8（2027-01-02）**（GitHub Release v0.2.8 → https://github.com/Naiteiy/music-cover/releases/tag/v0.2.8；v0.2.8 新增**应用内更新/一键升级/强制升级提示/更新日志**，并合并 reveal/复制路径修复；v0.2.7 为上一版本，tag `v0.2.7`→`1bfbe2f`）——**下载/校验以 Release 附件为准**（SHA-256/大小见 `docs/RELEASE_NOTES_v0.2.8.md`）。ease v0.2.7 为准**；**v0.2.6 为上一版本**（tag `v0.2.6`→`e72fb89`/CI run 52712337146/6 附件保留为历史）；v0.2.4 本地候选未单独发布/作废/历史。**关联 issue #1**：v0.2.3 修复随 v0.2.5/v0.2.6/v0.2.7 保留（`Refs #1`，**不自动关闭**）；issue 保持 **open**（comments 2）待反馈者验证后由维护者关闭。v0.2.7 修复「已损坏，无法移到废纸篓」：macOS ad-hoc 深度签名 + DMG 内 `Open MusicCover Studio.command`/`FIRST LAUNCH.txt` + 系统设置「仍要打开」+ `xattr` 备选 + 运行时不写 `__pycache__` 保持签名有效；保留 v0.2.6 全部功能（i18n 英文选项等）。
 > **v0.2.7 首次打开（三选一）**：A. 双击应用 → **系统设置 → 隐私与安全性 → 「仍要打开」**（管理员认证）；B. 双击 DMG 内 `Open MusicCover Studio.command`；C. 终端 `xattr -dr com.apple.quarantine "/Applications/MusicCover Studio.app"` 后 `open -a`。详见 §7.9、FAQ Q31 与 DMG 内 `FIRST LAUNCH.txt`。**用户侧已确认收到「仍要打开」请求并手动允许成功**。
-> 版本：**v0.2.7 已发布（2026-12-30）**（Electron 桌面外壳 + Python stdio JSON-RPC 后端；上一版本 v0.2.6 为历史）。v0.1 的安装方式已不适用。。v0.1 的安装方式已不适用。
+> 版本：**v0.2.8 已发布（2027-01-02）**（Electron 桌面外壳 + Python stdio JSON-RPC 后端；上一版本 v0.2.7 为历史）。v0.1 的安装方式已不适用。
 > **v0.2.2 增量**：① 所有预览波形支持鼠标拖动进度指针（含混音通道/transport）；② 混音台改为**横向轨道行**（左控制列约 232–243px（1280=232/1440=243）：响度 -60…+6 dB 步 0.5 + 「特效」按钮默认折叠，内含 声像/透亮度（-12..+12 dB，3200 Hz high-shelf）/干湿度（0–100%，确定性卷积混响）；右侧横向波形约 746px（1280 宽） / 895px（1440 宽）；Master 横向行；同一时刻仅展开一轨；行高约 88px），**预览与导出同配方/同律**（声像/电平亦对齐后端；混响尾部按总时长截断）；③ 卡片布局重做（子页签 + 底部固定操作栏 68px 单行 + 等高卡片）。详见 [RELEASE_NOTES_v0.2.2.md](RELEASE_NOTES_v0.2.2.md)。
 > 配套：`README.md`（总览）、`docs/QUICKSTART.md`（新手教程）、`docs/ELECTRON.md`（架构/RPC/CLI 自动化/打包/安全基线，技术细节以它为准）、`docs/PRODUCT.md`、`docs/ACCEPTANCE.md`。
 > 本文档与 `scripts/`、`package.json`、`electron/main.js` 对齐；如文档与脚本行为不一致，以脚本/代码为准并欢迎反馈。
@@ -22,7 +22,7 @@ MusicCover Studio v0.2 由三部分组成：
 
 **两种使用方式**：
 
-- **A. 安装包（推荐普通用户）**：从 GitHub Release **v0.2.7**（https://github.com/Naiteiy/music-cover/releases/tag/v0.2.7）下载：macOS `MusicCover.Studio-0.2.7-arm64.dmg`（GitHub 显示为点；本地构建命名为 `MusicCover Studio-0.2.7-arm64.dmg`）/ Windows `MusicCover.Studio-0.2.7-x64-setup.exe`（Windows 为 CI 构建、未实机验证）→ 安装 → 首次打开按 §7.9/FAQ Q31 允许一次（系统设置「仍要打开」或 DMG 内 helper）→ 按引导安装运行环境 + 下载模型（**v0.2.3 起「安装/修复运行环境」会同时自动下载缺失模型，约 1.5 GB；失败不中止安装、可稍后一键重试**；见 §5.2/§8 Q25）。**不需要 Node/Python/命令行**。**6 附件 bytes/SHA-256 见 [RELEASE_NOTES_v0.2.7.md](RELEASE_NOTES_v0.2.7.md)「下载与校验」**；x64 macOS 与 Windows 产物由 CI 构建、未实机运行（v0.2.6 历史产物见 Release v0.2.6）。**默认简体中文；如需英文：设置 → 界面语言 → English（见 §7.8 / Q30）**。
+- **A. 安装包（推荐普通用户）**：从 GitHub Release **v0.2.8**（https://github.com/Naiteiy/music-cover/releases/tag/v0.2.8）下载：macOS `MusicCover.Studio-0.2.8-arm64.dmg`（GitHub 显示为点；本地构建命名为 `MusicCover Studio-0.2.7-arm64.dmg`）/ Windows `MusicCover.Studio-0.2.7-x64-setup.exe`（Windows 为 CI 构建、未实机验证）→ 安装 → 首次打开按 §7.9/FAQ Q31 允许一次（系统设置「仍要打开」或 DMG 内 helper）→ 按引导安装运行环境 + 下载模型（**v0.2.3 起「安装/修复运行环境」会同时自动下载缺失模型，约 1.5 GB；失败不中止安装、可稍后一键重试**；见 §5.2/§8 Q25）。**不需要 Node/Python/命令行**。**6 附件 bytes/SHA-256 见 [RELEASE_NOTES_v0.2.7.md](RELEASE_NOTES_v0.2.7.md)「下载与校验」**；x64 macOS 与 Windows 产物由 CI 构建、未实机运行（v0.2.6 历史产物见 Release v0.2.6）。**默认简体中文；如需英文：设置 → 界面语言 → English（见 §7.8 / Q30）**。
 - **B. 源码运行/自行打包（进阶）**：需要 **Node.js ≥ 22.12**（Electron 45 要求）、**bun 1.4.2**（仅 web 安装/构建）、git；`npm install` → `npm run install:web` → `npm run build:web` → `npm run electron:dev`；打包 `npm run dist:mac` / `dist:win`。
 
 > 安装包**不包含**运行环境与模型（不打包 `engines/`、`workspace/`、`models/`）。首次使用需联网安装运行环境（约 10–40 分钟）并下载模型（约 1.5 GB）；之后可离线使用。**v0.2.3 起（Issue #1 修复）**：点「安装/修复运行环境」会**同时自动下载缺失模型**（约 1.5 GB；RVC 预训练约 780 MB；首次总体视网络 5–20 分钟或更久）；**模型下载失败不中止安装**（运行环境仍成功、退出码 0），可在应用「设置 → 缺失依赖」一键重试。
@@ -61,9 +61,9 @@ MusicCover Studio v0.2 由三部分组成：
 
 ### 3.1 安装包（推荐普通用户）
 
-1. 获取构建产物（**推荐从 GitHub Release v0.2.7 下载 6 个 CI 附件**；也可本地 `npm run dist:mac` 产出，`release/` 不随仓库提交）：
-   - Release v0.2.7 附件（https://github.com/Naiteiy/music-cover/releases/tag/v0.2.7；GitHub 文件名以点代空格）：`MusicCover.Studio-0.2.7-arm64.dmg`、`MusicCover.Studio-0.2.7-arm64.zip`、`MusicCover.Studio-0.2.7-x64.dmg`、`MusicCover.Studio-0.2.7-x64.zip`、`MusicCover.Studio-0.2.7-x64-setup.exe`、`MusicCover.Studio-0.2.7-x64-win.zip`（**精确 bytes/SHA-256 见 [RELEASE_NOTES_v0.2.7.md](RELEASE_NOTES_v0.2.7.md)「下载与校验」**）。
-   - **CI 产物与本地验证包 app 内容一致**（dist=`index-ECzM9i-T.js`/`style-CDyPcF70.css`、icon=`876f3488…`、Info.plist 0.2.7），容器哈希因打包时间戳不同；**下载/校验以 Release 附件为准**。发布前本地验证包（dmg 130,797,754 B/`ad4562f0…` 等）已移出 `release/`（`/tmp/mc-obsolete-release-v027/`）仅历史。
+1. 获取构建产物（**推荐从 GitHub Release v0.2.8 下载 6 个 CI 附件**；也可本地 `npm run dist:mac` 产出，`release/` 不随仓库提交）：
+   - Release v0.2.8 附件（https://github.com/Naiteiy/music-cover/releases/tag/v0.2.8；GitHub 文件名以点代空格）：`MusicCover.Studio-0.2.8-arm64.dmg`、`MusicCover.Studio-0.2.7-arm64.zip`、`MusicCover.Studio-0.2.7-x64.dmg`、`MusicCover.Studio-0.2.7-x64.zip`、`MusicCover.Studio-0.2.7-x64-setup.exe`、`MusicCover.Studio-0.2.7-x64-win.zip`（**精确 bytes/SHA-256 见 [RELEASE_NOTES_v0.2.7.md](RELEASE_NOTES_v0.2.7.md)「下载与校验」**）。
+   - **CI 产物与本地验证包 app 内容一致**（dist 资源以 v0.2.8 构建为准、Info.plist 0.2.8），容器哈希因打包时间戳不同；**下载/校验以 Release 附件为准**。发布前本地验证包（dmg 130,797,754 B/`ad4562f0…` 等）已移出 `release/`（`/tmp/mc-obsolete-release-v027/`）仅历史。
    - 历史：v0.2.6 Release（6 附件、CI run 52712337146）、v0.2.5 Release（6 附件、CI run 52660737328）、v0.2.3 Release（6 附件、CI run 52429843988）与 v0.2.2 Release（6 附件、CI run 52319847533）仍保留在 Releases；旧本地包仅历史记录。
 2. 双击 dmg → 把 **MusicCover Studio** 拖到「应用程序」→ 推出 dmg。
 3. **首次打开（未签名构建）**：系统可能提示「无法验证开发者」或直接拦截：
@@ -231,6 +231,18 @@ npm run dist:win:dir   # 未打包目录 release/win-unpacked/
 - 之后：打开首页 →「新建项目」开始（见 QUICKSTART）。
 
 ---
+
+### 5.5 应用内更新（v0.2.8 起）
+
+v0.2.8 起，应用内可直接检测并一键升级到新的 GitHub Release，无需重新下载安装包：
+
+- **启动自动检测**：应用启动并就绪后（约 1–2 秒）静默请求 GitHub `releases/latest`；已是最新或网络不可用时**不打扰**。
+- **强制升级弹窗**：只要检测到新版本（启动或设置页手动检查），会弹出**不可关闭**的升级提示（只能「立即升级」或「退出应用」；`Esc`/点击遮罩无效），并展示 **更新日志**（Markdown：新增/修复/校验表等）。
+- **一键升级**：点「立即升级」→ 下载对应平台更新包（macOS arm64：`-arm64.zip`；macOS x64：`-x64.zip`；Windows x64：`-x64-win.zip`；`setup.exe` 不用于自动替换）→ 校验 SHA-256 → 解压并校验版本/签名 → 自动退出、替换应用并重启。进度与阶段（下载/校验/解压/安装）在弹窗内显示；失败可「重试」「重新检查」或「退出应用」；若当前平台无可用更新包，可「打开发布页」手动下载。
+- **设置页手动检查**：设置 → 「软件更新」卡片显示当前版本与状态，提供「检查更新」与「更新日志」；已是最新时提示「已是最新版本 vX」；检查失败会显示错误与重试（不弹窗、不阻塞）。
+- **日志与回滚**：升级 helper 日志写入 `<userData>/logs/update.log`（如 `~/Library/Application Support/MusicCover Studio/logs/update.log`）；macOS 替换失败会自动恢复旧应用；替换保留 `userData`（项目/模型/设置/运行环境）。
+- **权限与网络**：macOS 自动替换要求当前用户对 `/Applications` 下应用所在目录有写权限（标准安装位置通常满足）；若不可写会提示手动下载安装。更新检测/下载需访问 `api.github.com` 与 GitHub 资产域名（`github.com`/`objects.githubusercontent.com`）；受限网络下可手动从 Release 页下载安装包覆盖安装。
+- **已知限制**：应用内自动替换在 macOS 上已实机验证；**Windows 自动替换仅 CI 构建/静态测试层验证（未实机）**；Linux 不支持应用内更新；无 Developer ID/公证，首次打开仍需按 §7.9 允许一次；安装包不带运行环境/模型（首次使用仍需按 §5 安装）。
 
 ## 6. 数据、引擎与模型目录
 

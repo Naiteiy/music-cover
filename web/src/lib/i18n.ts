@@ -17,6 +17,7 @@ import { en as enProjects } from './locales/en/projects'
 import { en as enVoice } from './locales/en/voice'
 import { en as enMixer } from './locales/en/mixer'
 import { en as enTools } from './locales/en/tools'
+import { en as enUpdate } from './locales/en/update'
 import { en as enBackend, rules as backendRules } from './locales/en/backend'
 
 export type UiLang = 'zh' | 'en'
@@ -71,7 +72,7 @@ if (typeof document !== 'undefined') {
  * context-specific labels). Backend messages live in a separate map (tm()) so that, e.g., backend
  * stage names ("Importing audio") never override UI labels ("Import audio") or vice versa.
  */
-const UI_EN: Record<string, string> = { ...enCommon, ...enProjects, ...enVoice, ...enMixer, ...enTools }
+const UI_EN: Record<string, string> = { ...enCommon, ...enProjects, ...enVoice, ...enMixer, ...enTools, ...enUpdate }
 const BACKEND_EN: Record<string, string> = { ...enBackend }
 
 function interpolate(text: string, vars?: Record<string, string | number>): string {

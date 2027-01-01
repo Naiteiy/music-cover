@@ -44,6 +44,9 @@ const NATIVE_METHODS = Object.freeze([
   'reveal',
   'open_workspace',
   'copy_text',
+  'update_check',
+  'update_download',
+  'update_install',
   'window_minimize',
   'window_toggle_maximize',
   'window_close',
@@ -115,11 +118,35 @@ const versions = Object.freeze({
   app: String(bootstrap.versions?.app || ''),
 })
 
+// v0.2.8: updater progress events (main -> preload -> renderer callback).
+const updateListeners = new Set()
+try {
+  ipcRenderer.on('mc:update-progress', (_event, payload) => {
+    for (const cb of updateListeners) {
+      try {
+        cb(payload)
+      } catch (_err) {
+        /* renderer callback errors must not break the bridge */
+      }
+    }
+  })
+} catch (_err) {
+  /* ignore */
+}
+function onUpdateProgress(cb) {
+  if (typeof cb === 'function') updateListeners.add(cb)
+}
+function offUpdateProgress(cb) {
+  updateListeners.delete(cb)
+}
+
 const musicCover = Object.freeze({
   isElectron: true,
   platform: String(bootstrap.platform || process.platform || ''),
   versions,
   api: Object.freeze(api),
+  onUpdateProgress,
+  offUpdateProgress,
 })
 
 contextBridge.exposeInMainWorld('musicCover', musicCover)

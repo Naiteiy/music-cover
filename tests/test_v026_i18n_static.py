@@ -11,7 +11,7 @@ This test complements `scripts/check_i18n.py` (which only finds *unwrapped* CJK 
        - values non-empty, no CJK (only data literal "临时 · " allowed);
        - `{var}` placeholder parity between Chinese key and English value;
        - duplicate literal keys inside a UI dictionary file; conflicting values for the same key across the
-         5 UI dictionaries (merge order common->projects->voice->mixer->tools; backend.ts is a separate map);
+         6 UI dictionaries (merge order common->projects->voice->mixer->tools->update; backend.ts is a separate map);
        - backend rules compile, replacements contain no CJK, `$n` group references valid, no duplicate patterns.
   C. Reverse coverage: every literal Chinese key passed to `t()` exists in UI_EN; literal `tm()` keys are covered
      by BACKEND_EN/UI_EN/rules (anything else is allowlisted with a documented reason); dynamic template-literal
@@ -36,7 +36,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 WEB_SRC = REPO / "web" / "src"
 EN_DIR = WEB_SRC / "lib" / "locales" / "en"
-UI_FILES = ["common", "projects", "voice", "mixer", "tools"]
+UI_FILES = ["common", "projects", "voice", "mixer", "tools", "update"]
 DICT_FILES = UI_FILES + ["backend"]
 CJK = re.compile(r"[\u4e00-\u9fff]")
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
@@ -438,7 +438,7 @@ class I18nStaticTest(unittest.TestCase):
     def test_04_duplicates_and_conflicts(self):
         # duplicate literal keys within a UI dictionary file
         self.assertEqual(self.dup_keys, [], f"duplicate keys inside one UI dict file: {self.dup_keys[:20]}")
-        # conflicting EN values for the same key across the 5 UI dictionaries (merge order: common->projects->voice->mixer->tools)
+        # conflicting EN values for the same key across the 6 UI dictionaries (merge order: common->projects->voice->mixer->tools->update)
         self.assertEqual(self.conflicts, [], "conflicting EN values for the same Chinese key across UI dictionaries (backend.ts is a separate map and is excluded):\n"
                          + "\n".join(json.dumps(c, ensure_ascii=False)[:200] for c in self.conflicts[:20]))
         # backend.ts internal: no duplicate rule patterns
@@ -493,7 +493,7 @@ class I18nStaticTest(unittest.TestCase):
     def test_06_t_literal_keys_present(self):
         calls = extract_calls()
         missing = {k: v for k, v in calls["t"].items() if k not in self.ui_merged}
-        self.assertEqual(missing, {}, "t() Chinese keys missing from UI_EN (common/projects/voice/mixer/tools):\n"
+        self.assertEqual(missing, {}, "t() Chinese keys missing from UI_EN (common/projects/voice/mixer/tools/update):\n"
                          + "\n".join(f"  {k!r} used at {v[:3]}" for k, v in list(missing.items())[:40]))
 
     def _tm_translate(self, raw: str) -> tuple[str, str]:
@@ -585,7 +585,7 @@ class I18nStaticTest(unittest.TestCase):
 
     # ---------------------------------------------------------------- F. architecture & inventory
     def test_11_ui_backend_maps_split(self):
-        """t() must read UI_EN (5 UI dicts) and tm() must read BACKEND_EN first (then UI, then rules)."""
+        """t() must read UI_EN (6 UI dicts incl. update) and tm() must read BACKEND_EN first (then UI, then rules)."""
         s = (WEB_SRC / "lib" / "i18n.ts").read_text("utf-8")
         mu = re.search(r"const\s+UI_EN[^=]*=\s*\{([^}]*)\}", s)
         mb = re.search(r"const\s+BACKEND_EN[^=]*=\s*\{([^}]*)\}", s)

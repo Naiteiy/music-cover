@@ -1,9 +1,9 @@
-# MusicCover Studio · Electron 架构与开发说明（v0.2.7 已发布 · 2026-12-30）
+# MusicCover Studio · Electron 架构与开发说明（v0.2.8 已发布 · 2027-01-02）
 
 > 面向开发者、QA 与打包维护者。用户安装步骤见 [INSTALL.md](INSTALL.md)；产品与验收见 [PRODUCT.md](PRODUCT.md)、[ACCEPTANCE.md](ACCEPTANCE.md)。
 > 契约基线：[CONTRACT_V2.md](CONTRACT_V2.md)（增量）+ [CONTRACT.md](CONTRACT.md)（后端任务/数据模型）。
 >
-> **版本状态（重要）**：**GitHub / Release 最新已发布 = v0.2.7（2026-12-30）**——tag `v0.2.7` → `1bfbe2f`（annotated tag object `ce0559d2…`；父 `206f99e`，已 rebase 保留用户 README `xattr` 编辑）；CI run **52758659433**（https://github.com/Naiteiy/music-cover/actions/runs/52758659433；Windows 3m56s + macOS 7m08s + Publish 1m24s，全绿；含新「Verify ad-hoc code signing and DMG first-launch helpers (v0.2.7)」步骤通过）；Release **v0.2.7**（https://github.com/Naiteiy/music-cover/releases/tag/v0.2.7）6 附件（2026-12-30T13:30:05Z / 本地 21:30:05；Latest / 非 draft / 非 prerelease；下载/校验以 Release 为准；见 `docs/RELEASE_NOTES_v0.2.7.md`）。**v0.2.6 为上一已发布版本**（tag `v0.2.6`→`e72fb89`；CI run 52712337146；Release 6 附件；历史）。**v0.2.4 本地候选未单独发布、已作废/历史**。**关联 issue #1**：v0.2.3 修复随 v0.2.5/v0.2.6/v0.2.7 保留，`Refs #1`（**不自动关闭**），issue 保持 open（comments 2）待反馈后关闭。**关联 issue #1**：v0.2.3 修复随 v0.2.5/v0.2.6/v0.2.7 保留，`Refs #1`（**不自动关闭**），issue 保持 open 待反馈后关闭。**v0.2.7 已发布（2026-12-30）**——macOS ad-hoc 深度签名 + 首次打开帮助（修复「已损坏」）+ 运行时不写 `__pycache__`；tag `v0.2.7`→`1bfbe2f`（annotated `ce0559d2…`）；CI run 52758659433；Release v0.2.7 6 附件（2026-12-30T13:30:05Z / 本地 21:30:05；Latest/非 draft-pre）；增量见 §5.7、§10.2、§12 与 `docs/RELEASE_NOTES_v0.2.7.md`。
+> **版本状态（重要）**：**GitHub / Release 最新已发布 = v0.2.8（2027-01-02）**——tag `v0.2.8`；v0.2.8 新增应用内 GitHub 更新/强制升级/更新日志，并合并 2027-01-01 的 reveal/复制路径修复；v0.2.7（2026-12-30）为上一已发布版本（tag `v0.2.7` → `1bfbe2f`（annotated tag object `ce0559d2…`；父 `206f99e`，已 rebase 保留用户 README `xattr` 编辑）；CI run **52758659433**（https://github.com/Naiteiy/music-cover/actions/runs/52758659433；Windows 3m56s + macOS 7m08s + Publish 1m24s，全绿；含新「Verify ad-hoc code signing and DMG first-launch helpers (v0.2.7)」步骤通过）；Release **v0.2.7**（https://github.com/Naiteiy/music-cover/releases/tag/v0.2.7）6 附件（2026-12-30T13:30:05Z / 本地 21:30:05；Latest / 非 draft / 非 prerelease；下载/校验以 Release 为准；见 `docs/RELEASE_NOTES_v0.2.7.md`）。**v0.2.6 为上一已发布版本**（tag `v0.2.6`→`e72fb89`；CI run 52712337146；Release 6 附件；历史）。**v0.2.4 本地候选未单独发布、已作废/历史**。**关联 issue #1**：v0.2.3 修复随 v0.2.5/v0.2.6/v0.2.7 保留，`Refs #1`（**不自动关闭**），issue 保持 open（comments 2）待反馈后关闭。**关联 issue #1**：v0.2.3 修复随 v0.2.5/v0.2.6/v0.2.7 保留，`Refs #1`（**不自动关闭**），issue 保持 open 待反馈后关闭。**v0.2.7 已发布（2026-12-30）**——macOS ad-hoc 深度签名 + 首次打开帮助（修复「已损坏」）+ 运行时不写 `__pycache__`；tag `v0.2.7`→`1bfbe2f`（annotated `ce0559d2…`）；CI run 52758659433；Release v0.2.7 6 附件（2026-12-30T13:30:05Z / 本地 21:30:05；Latest/非 draft-pre）；增量见 §5.7、§10.2、§12 与 `docs/RELEASE_NOTES_v0.2.7.md`。
 >
 > **Issue #1 修复（v0.2.3 已发布）**：`run_setup` 默认含模型（mac `--with-models` / win `-WithModels`）；模型下载失败**不中止安装**（退出码 0，`MODELS_STATE="未全部完成（可在应用「设置 → 缺失依赖」一键重试）"`）；提示框新增直接下载按钮；下载重试/断点续传/国内 ModelScope 镜像回退；可选 `swift.onnx` 不再拖累必需下载——详见 §5.3 与 `docs/RELEASE_NOTES_v0.2.3.md` §6。
 
@@ -15,7 +15,7 @@
 ┌──────────────────────────── Electron 主进程（electron/main.js）────────────────────────────┐
 │  BrowserWindow（web/dist/index.html, file://）                                              │
 │    ├─ preload（electron/preload.js, sandbox + contextIsolation）                            │
-│    │    └─ contextBridge → window.musicCover（冻结；30 个方法）                              │
+│    │    └─ contextBridge → window.musicCover（冻结；33 个方法）                              │
 │    │         ├─ 后端方法：ipcRenderer.invoke('mc:rpc', method, args)                        │
 │    │         └─ 原生方法：ipcRenderer.invoke('mc:native', method, args)                     │
 │    ├─ IPC 校验：sender / mainFrame / file:// 本应用 URL / 方法白名单 / 参数数组               │
@@ -142,7 +142,7 @@ window.musicCover = {
   isElectron: true,
   platform: "darwin" | "win32" | "linux",
   versions: { electron, chrome, node, app },
-  api: { /* 18 后端 + 12 原生 = 30 个方法，全部返回 Promise */ },
+  api: { /* 18 后端 + 15 原生 = 33 个方法，全部返回 Promise */ },
 }
 ```
 
@@ -156,7 +156,7 @@ window.musicCover = {
 
 > 任务型能力（`import`、`separate`、`convert`、`convert_file`、`train`、`preview_checkpoints`、`export_mix`、`import_model`、`download_deps`）一律通过 `submit(task, params)` 提交，**不是桥接方法**。
 
-### 4.2 原生方法（12；主进程实现）
+### 4.2 原生方法（15；主进程实现）
 
 | 方法 | 行为 / 返回 | 校验与说明 |
 |---|---|---|
@@ -164,7 +164,9 @@ window.musicCover = {
 | `pick_folder()` | 原生目录选择；返回本机路径或 `null` | 返回的宿主路径不保证在 workspace 内（备用；受限后端接口不接受） |
 | `reveal(path)` | `shell.showItemInFolder`；返回 boolean | 仅允许位于 `data_dir` 或 `engines_dir` 内且**已存在**的路径；否则 `false`（不抛错）。判定同时支持词法路径与 `realpath`（`workspace`/`engines` 为软链、后端返回真实路径时仍可用，仍拒绝根外路径）；`path` 可为绝对路径，或相对工作区/项目目录的路径（如 `exports/mix_x.wav`） |
 | `copy_text(text)` | 写入系统剪贴板（`clipboard.writeText`）；返回 `true` | 仅接受非空字符串。前端 `copyTextToClipboard()` 优先用原生剪贴板，失败再回退 Web `navigator.clipboard` / `execCommand`，修复打包环境下「复制路径」失败 |
-| `open_workspace()` | 在 Finder/资源管理器打开 `data_dir`；返回 boolean | 自动创建目录；`shell.openPath` 成功为 `true` |
+| `update_check()` | 读取 GitHub `releases/latest` 并与当前版本比较；返回 `{current, latest, tag, hasUpdate, notes, publishedAt, htmlUrl, name, platform, arch, asset, assetMissing}` | 默认 feed `https://api.github.com/repos/Naiteiy/music-cover/releases/latest`；仅接受 `api.github.com`；`prerelease`/`draft` 不触发升级；版本按 semver 数字比较（忽略 `v` 前缀）；QA 可用 `MC_UPDATE_FEED`/`MC_UPDATE_CURRENT_VERSION` 覆盖 |
+| `update_download()` | 下载当前平台资产→SHA-256 校验（GitHub API `digest`）→解压→版本/签名校验；返回 `{ok, version, assetName, kind, sha256, verified}`；进度经 `mc:update-progress` 事件推送 | 资产优先 API asset URL（`Accept: application/octet-stream`）再回退 `browser_download_url`；默认域名白名单 `api.github.com`/`github.com`/`objects.githubusercontent.com`/`release-assets.githubusercontent.com`；macOS 校验 Info.plist 版本 + `codesign --verify --deep --strict`；失败抛可读中文错误 |
+| `update_install()` | 启动离线 helper 替换应用并重启（macOS `ditto` 替换 `.app` 后 `open -n`；Windows PowerShell 替换安装目录后启动），随后应用退出；返回 `{ok, dry, version, method, appPath, script, pid}` | macOS 要求目标应用所在目录可写；日志 `<userData>/logs/update.log`；QA 钩子：`MC_UPDATE_INSTALL_DRY=1`（不替换/不退出）、`MC_UPDATE_APP_PATH`（替换目标临时副本）、`MC_UPDATE_RELAUNCH=0` |
 | `window_minimize()` | 最小化；返回 `true` | 无参数 |
 | `window_toggle_maximize()` | 切换最大化；返回**切换后的** `win.isMaximized()` boolean | 前端可直接用返回值更新图标 |
 | `window_is_maximized()` | 返回当前是否最大化 | 初始状态查询 |
@@ -176,6 +178,8 @@ window.musicCover = {
 > **2027-01-01 热修复回归测试**（软链 workspace 下的 `reveal` / `copy_path`）：
 > `node tests/unit_path_guard.js`、`node tests/unit_clipboard.test.mjs`；
 > Electron QA：`tests/electron_reveal_copy.js`（`MC_REVEAL_DRY=1` 时跳过实际激活 Finder；用 `--data-dir` 指向软链目录可复现原故障）。
+>
+> **v0.2.8 更新器测试**：`node tests/unit_updater.js`（16 组：版本比较/资产选择/URL 白名单/download+SHA/错误路径/macOS 替换 helper/Windows helper 静态）、`node tests/unit_markdown.test.mjs`（含 XSS 与 v0.2.7 更新日志渲染）、`python3 tests/run_updater_qa.py --shots /tmp/mc-upd-shots`（mock feed：启动强制弹窗/日志/Esc 无效/进度/安装中；无资产；已最新；feed 500；**全流程 0.2.7→0.2.8 替换**；截图）。详见 §5.8。
 
 ### 4.3 QA 专用全局（仅 `--test-js` / `--screenshot` / `--qa` 模式挂载）
 
@@ -304,6 +308,19 @@ window.__musicCoverQA = {
 - **打包/发布**：`afterPack`/`make_dmg.sh`/CI 校验改动；无新增 Python/npm 依赖（`codesign` 系统自带）；**v0.2.7 已发布**（tag `v0.2.7`→`1bfbe2f`；CI run 52758659433；Release 6 附件；下载/校验以 Release v0.2.7 为准；本地验证包移出 `release/` 至 `/tmp/mc-obsolete-release-v027/` 仅历史）。详见 `docs/RELEASE_NOTES_v0.2.7.md`。
 
 ---
+
+### 5.8 v0.2.8 增量（已发布 2027-01-02）：应用内 GitHub 更新 + 强制升级弹窗 + 更新日志；reveal/copy 修复
+
+- **新增文件**：`electron/updater.js`（纯 Node，可单测）；`web/src/lib/updater.ts`（状态/启动检测/手动检测/升级流程/进度订阅）；`web/src/lib/markdown.ts`（安全 Markdown 渲染）；`web/src/components/UpdateModal.vue`（强制弹窗）；`web/src/lib/locales/en/update.ts`（英文串）；`tests/unit_updater.js`、`tests/unit_markdown.test.mjs`、`tests/update_mock_server.py`、`tests/run_updater_qa.py`、`tests/electron_updater_*.js`。
+- **原生方法**（API 33 = 18 后端 + 15 原生）：`update_check` / `update_download` / `update_install`；进度事件 `mc:update-progress`（preload 暴露 `musicCover.onUpdateProgress` / `offUpdateProgress`，非冻结 API 方法）。
+- **启动检测**：`App.vue` onMounted（bootApp 后）→ `bindUpdateProgress(); scheduleStartupUpdateCheck()`（约 1.2s 后静默 `update_check`；网络失败不打扰用户）。发现新版本 → 强制弹窗打开（`updateState.modalOpen`）。
+- **强制升级弹窗**：无关闭按钮；`Esc`/遮罩不关闭；只能「立即升级」或「退出应用」；展示版本（当前→新）、发布日期、更新包名/大小/SHA-256、更新日志（Markdown 渲染：标题/列表/粗体/行内代码/代码块/表格/引用/链接，全部先 HTML 转义，链接仅 `http(s)`）；下载进度（百分比+已下载/总大小）、校验/解压/安装阶段；下载/校验/安装失败→错误提示 +「重试」+「重新检查」+「退出应用」；无平台资产时主按钮变为「打开发布页」+「重新检查」+「退出应用」。
+- **设置页**：新增「UPDATE · 更新 / 软件更新」卡片（`data-testid="settings-update"`）：当前版本、说明、最近状态、**检查更新**（`data-testid="settings-check-update"`）、**更新日志** 外链（`/releases/latest`）；已最新手动检查 → toast「已是最新版本 vX」；失败 → 卡片状态 + toast。
+- **一键升级流程**：`update_check` → 点「立即升级」→ `update_download`（下载→SHA-256→解压→版本+codesign 校验）→ `update_install`（helper 等旧 PID 退出→替换→重启）。macOS helper：`ditto` 替换 `/Applications/MusicCover Studio.app`（`MC_UPDATE_APP_PATH` 可覆盖）、清 quarantine、`unset ELECTRON_RUN_AS_NODE` 后 `open -n`，失败自动回滚旧 app；Windows helper：PowerShell 等进程退出→替换安装目录→重启；日志 `<userData>/logs/update.log`（`update.log` 追加，含 `swapped app ok`/失败原因）。
+- **资产与安全**：macOS arm64→`*-arm64.zip`；macOS x64→`*-x64.zip`；Windows x64→`*-x64-win.zip`（兼容 GitHub 点号文件名；`setup.exe` 不用于自动替换）。默认仅信任 `api.github.com` feed 与 GitHub 相关资产域名；SHA-256 来自 GitHub API `digest`（缺失则跳过校验并在结果 `verified=false`）；macOS 更新包必须通过 `codesign --verify --deep --strict` 且 Info.plist 版本匹配，否则中止。
+- **QA 钩子（测试/排障）**：`MC_UPDATE_FEED`（mock feed，允许 `http://127.0.0.1`）、`MC_UPDATE_CURRENT_VERSION`（模拟当前版本）、`MC_UPDATE_APP_PATH`（替换目标，用于临时副本）、`MC_UPDATE_RELAUNCH=0`、`MC_UPDATE_INSTALL_DRY=1`（下载/校验/解压但不替换/不退出）。
+- **已知限制**：Windows 自动替换仅 CI 构建 + 静态单测（未实机）；macOS 自动替换已实机用临时目标副本验证（0.2.7→0.2.8，codesign/Info.plist/helper 日志/无残留）；无 Developer ID/公证；Linux 不支持应用内更新；离线时启动检测静默、手动检查提示错误。
+- **修复并入**：软链 workspace 下 `reveal` 失败（`electron/path_guard.js` realpath 归属 + 相对路径候选）、打包环境「复制路径」失败（原生 `copy_text` + 三路回退），详见 §4.2。
 
 ## 6. CLI 与 QA 自动化
 
@@ -453,7 +470,7 @@ npm run electron:dev --silent -- --rpc-script /tmp/mock_rpc.py --headless --test
 - 导航：`will-navigate` / `will-redirect` 只允许本应用 `file://.../web/dist/index.html`（`URL.pathname` 匹配且 `host === ''`）；其它 URL 阻止，`http(s)` 交系统浏览器（`shell.openExternal`，仅 http/https）。
 - 新窗口：`setWindowOpenHandler` 一律 `deny`（http/https 交系统浏览器；`file://` 等直接拒绝）；`will-attach-webview` 拒绝。
 - 权限：`session.defaultSession.setPermissionRequestHandler` / `setPermissionCheckHandler` 一律拒绝（媒体、通知、剪贴板读取等）。
-- IPC：`event.sender === win.webContents`、主框架（`frame.parent` 为空）、`file://` 本应用 URL（`isTrustedEvent`）；`mc:bootstrap` 仅校验 sender（preload 阶段 URL 可能为空）；`mc:rpc` 校验 method ∈ 18 后端白名单且 args 为数组、参数可序列化；`mc:native` 校验 method ∈ 12 原生白名单；`mc:qa-shot`/`mc:qa-resize` 额外要求 QA 模式；`mc:rpc`/`mc:native`/`mc:qa-*` 返回 `{ok, result|error}` 信封。
+- IPC：`event.sender === win.webContents`、主框架（`frame.parent` 为空）、`file://` 本应用 URL（`isTrustedEvent`）；`mc:bootstrap` 仅校验 sender（preload 阶段 URL 可能为空）；`mc:rpc` 校验 method ∈ 18 后端白名单且 args 为数组、参数可序列化；`mc:native` 校验 method ∈ 15 原生白名单；`mc:qa-shot`/`mc:qa-resize` 额外要求 QA 模式；`mc:rpc`/`mc:native`/`mc:qa-*` 返回 `{ok, result|error}` 信封。
 - 原生参数：`reveal` 仅 `data_dir`/`engines_dir` 内已存在路径；`pick_files` filters 固定三档；staging 文件名清洗（去路径分隔符/控制字符、限长）、重名后缀、失败清理；`run_setup` 以参数数组 spawn（无 shell 注入），脚本路径在 `app_dir/scripts/`；`--setup-args`/`MUSIC_COVER_SETUP_ARGS` 仅 QA 模式生效；`run_setup` 防重入。
 - CSP：生产 `web/index.html` 含  
   `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'`。  
@@ -676,7 +693,7 @@ npm run dist:win:dir
 | Electron 二进制 | `node_modules/electron/install.js` 经 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 安装成功；直启 `env -u ELECTRON_RUN_AS_NODE .../Electron --version` → `v45.8.2` |
 | 图标（v0.2.0 旧版，已被 v0.2.1 极简版替换） | `node scripts/build_icons.mjs` → `icon.png` 1024×1024 111KB、`icon.ico` 43KB（7 尺寸）、`icon.icns` 430KB、`web/public/brand-icon.svg` 2.6KB；`--check` 通过；目视 1024/96/64/48/32 与顶栏 34px 预览：石墨 squircle + 银白声波 + 灰环 + Logic 蓝弧线，小尺寸清晰、无紫青渐变/发光（旧版已废弃） |
 | `--app-version` / `--print-runtime` | dev 与 packaged 均正常；dev 默认 `python_found:true`（`engines/app-venv/bin/python`）；`--no-python` 与无效 `--python` → `python_found:false`；只读模式绕单实例锁实测通过 |
-| `window.musicCover` | `isElectron:true`、`platform:'darwin'`、`versions:{electron:'45.8.2',chrome:'156.0.8078.159',node:'24.24.0',app:'0.2.2'}`（v0.2.2 实测；v0.2.1 为 0.2.1）；API 30（后端 18 + 原生 12）；`__musicCoverQA` 仅在 QA 模式；preload 阶段 `mc:bootstrap` 实测拿到完整 versions/qa（sender 校验方案有效） |
+| `window.musicCover` | `isElectron:true`、`platform:'darwin'`、`versions:{electron:'45.8.2',chrome:'156.0.8078.159',node:'24.24.0',app:'0.2.2'}`（v0.2.2 实测；v0.2.1 为 0.2.1）；API 33（后端 18 + 原生 15）；`__musicCoverQA` 仅在 QA 模式；preload 阶段 `mc:bootstrap` 实测拿到完整 versions/qa（sender 校验方案有效） |
 | RPC 真实后端 | dev + packaged：`ping` → `{ok:true,version:'0.2.1'}`（v0.2.1 实测）；`get_state` 成功（engines uvr/rvc/多人声与项目数据）；`--no-python` 时 reject 干净中文 `Error`；stderr 落 `logs/python.log` |
 | `--headless` + `--test-js` | 成功；`capturePage` 输出 1440×920 PNG（约 207KB）；`__musicCoverQA.shot('01-missing-python')` 正常；`--screenshot` 输出 `TEST_SCREENSHOT` |
 | `--window-size` / resize | `--window-size 1280x800` → `window/content/inner 均 1280×800`；`resize(1200,760)`、`resize(1440,920)` 生效；`resize(800,500)` 钳制为 `1120×720`；`window_toggle_maximize` 返回 `true→false`，`window_is_maximized` 一致 |
@@ -685,7 +702,7 @@ npm run dist:win:dir
 | `run_setup` / `setup_status` | 真实调用 `scripts/setup_macos.sh --engines-dir <tmp> --yes`（`UV_BIN` 指定本机 uv + `MUSIC_COVER_SETUP_ARGS="--skip-app --skip-engines"`）：`{started:true}` → `state:'done'`，tail 含安装输出，`<userData>/logs/setup.log` 写入，settings 写到 `data_dir`；运行中二次调用返回「已在进行中」；退出时安装进程被终止（日志有「应用退出：终止安装脚本」） |
 | `reveal`/`open_workspace`/`pick_files` | `reveal('/etc/hosts')`→false；`reveal(data_dir)`→true（打开 Finder）；`open_workspace` 打开 data_dir；`pick_files` 对话框无法自动化点选，staging 逻辑静态审查+手动验证 |
 | 打包 `--dir` | 成功：`release/mac-arm64/MusicCover Studio.app` 265MB；Info.plist appId/name/version/icon 正确；`Resources/app` 内容符合 files 清单；无 engines/workspace/node_modules/tests |
-| 打包 app 启动 | 缺 Python 场景（空 engines dir）：窗口打开、`python_found:false`、ping reject 干净错误、API 30、截图正常；带真实 Python + dev 引擎 env：`ping`/`get_state` 成功、`engines.uvr/rvc:true`、deps=2（多人声模型未在临时 workspace）、`reveal` 限制正确、窗口控制正确 |
+| 打包 app 启动 | 缺 Python 场景（空 engines dir）：窗口打开、`python_found:false`、ping reject 干净错误、API 33、截图正常；带真实 Python + dev 引擎 env：`ping`/`get_state` 成功、`engines.uvr/rvc:true`、deps=2（多人声模型未在临时 workspace）、`reveal` 限制正确、窗口控制正确 |
 | `start_macos.command` / `dev_run_macos.sh` | `--app-version`、`--print-runtime`、`--print-runtime --no-python` 均正常；dev_run 后端 Python 为 `../envs/uvr/bin/python`；`unset ELECTRON_RUN_AS_NODE` 生效 |
 | `setup_macos.sh` | `--engines-dir`、`--yes`、`--skip-app/--skip-engines` 实测；Electron 健康检查改为 `ncmdump/sherpa_onnx/numpy/soundfile/requests/psutil`（无 pywebview）；`run_setup` 路径验证 |
 | `setup_windows.ps1` | 静态：PowerShell 7.7.1 AST 解析 `PARSE_OK`；`-EnginesDir`/`-Yes`/psutil/无 pywebview 变更已审；未实机 |

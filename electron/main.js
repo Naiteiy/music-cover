@@ -12,7 +12,7 @@
  *
  * 完整说明见 docs/ELECTRON.md。
  */
-const { app, BrowserWindow, Menu, dialog, ipcMain, session, shell, clipboard } = require('electron')
+const { app, BrowserWindow, Menu, dialog, ipcMain, session, shell, clipboard, net } = require('electron')
 const { spawn, spawnSync } = require('node:child_process')
 const fs = require('node:fs')
 const fsp = require('node:fs/promises')
@@ -20,6 +20,7 @@ const os = require('node:os')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { isInsideDir, revealCandidates } = require('./path_guard')
+const updater = require('./updater')
 
 const APP_NAME = 'MusicCover Studio'
 const APP_ID = 'com.naiteiy.musiccover'
@@ -45,6 +46,7 @@ const BACKEND_METHODS = new Set([
 ])
 const NATIVE_METHODS = new Set([
   'pick_files', 'pick_folder', 'reveal', 'open_workspace', 'copy_text',
+  'update_check', 'update_download', 'update_install',
   'window_minimize', 'window_toggle_maximize', 'window_close', 'window_is_maximized',
   'runtime_info', 'run_setup', 'setup_status',
 ])
@@ -955,6 +957,98 @@ async function handleCopyText(args) {
   return true
 }
 
+// ---------------------------------------------------------------------------
+// v0.2.8: in-app updater (GitHub Releases + one-click upgrade)
+// ---------------------------------------------------------------------------
+let updateInfoCache = null
+let updateStagedCache = null
+
+function updateFeedOverride() {
+  return String(process.env.MC_UPDATE_FEED || '').trim()
+}
+function updateCurrentVersion() {
+  // QA hook: MC_UPDATE_CURRENT_VERSION lets tests pretend to run an older build.
+  return String(process.env.MC_UPDATE_CURRENT_VERSION || app.getVersion() || '').trim()
+}
+function updateFetch() {
+  return (url, init) => net.fetch(url, init)
+}
+function sendUpdateProgress(ev) {
+  try {
+    if (win && !win.isDestroyed()) win.webContents.send('mc:update-progress', ev)
+  } catch (_err) {
+    /* ignore */
+  }
+}
+
+async function handleUpdateCheck() {
+  const override = Boolean(updateFeedOverride())
+  const feedUrl = updateFeedOverride() || updater.DEFAULT_FEED_URL
+  const info = await updater.checkForUpdate({
+    current: updateCurrentVersion(),
+    feedUrl,
+    override,
+    fetchImpl: updateFetch(),
+    platform: process.platform,
+    arch: process.arch,
+  })
+  updateInfoCache = info
+  updateStagedCache = null
+  return info
+}
+
+async function handleUpdateDownload() {
+  const info = updateInfoCache
+  if (!info || !info.hasUpdate || !info.asset) throw new Error('没有可用的更新包')
+  const override = Boolean(updateFeedOverride())
+  const staged = await updater.downloadAndStage({
+    info,
+    fetchImpl: updateFetch(),
+    onProgress: sendUpdateProgress,
+    override,
+    platform: process.platform,
+    workRoot: path.join(os.tmpdir(), 'MusicCoverStudio-update'),
+  })
+  updateStagedCache = staged
+  return {
+    ok: true,
+    version: info.latest,
+    assetName: info.asset.name,
+    kind: info.asset.kind || '',
+    sha256: staged.sha256 || '',
+    verified: staged.verified !== false,
+    dry: false,
+  }
+}
+
+async function handleUpdateInstall() {
+  const info = updateInfoCache
+  const staged = updateStagedCache
+  if (!info || !staged) throw new Error('更新尚未下载完成，请重试')
+  const dry = process.env.MC_UPDATE_INSTALL_DRY === '1'
+  const relaunch = process.env.MC_UPDATE_RELAUNCH !== '0'
+  const appPathOverride = String(process.env.MC_UPDATE_APP_PATH || '').trim()
+  const appPath = appPathOverride || updater.defaultAppPath(process.platform, process.execPath)
+  const res = await updater.installUpdate({
+    staged,
+    info,
+    platform: process.platform,
+    pid: process.pid,
+    relaunch,
+    appPath,
+    exeName: path.basename(process.execPath),
+    logFile: path.join(LOGS_DIR, 'update.log'),
+    dry,
+  })
+  if (!dry) {
+    sendUpdateProgress({ phase: 'installing', message: '正在安装更新并重启…', percent: 100 })
+    setTimeout(() => {
+      shutdownAndExit(0)
+    }, 700)
+  }
+  return { ok: true, dry, version: info.latest, ...res }
+}
+
 async function handleOpenWorkspace() {
   try {
     await fsp.mkdir(DATA_DIR, { recursive: true })
@@ -975,6 +1069,12 @@ async function dispatchNative(method, args) {
       return handleReveal(args)
     case 'copy_text':
       return handleCopyText(args)
+    case 'update_check':
+      return handleUpdateCheck()
+    case 'update_download':
+      return handleUpdateDownload()
+    case 'update_install':
+      return handleUpdateInstall()
     case 'open_workspace':
       return handleOpenWorkspace()
     case 'window_minimize': {

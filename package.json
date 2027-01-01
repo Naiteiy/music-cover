@@ -1,7 +1,7 @@
 {
   "name": "music-cover-studio",
   "productName": "MusicCover Studio",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "private": true,
   "description": "MusicCover Studio · 本地一站式 AI 翻唱工作台（Electron 外壳 + Python RPC 后端）",
   "author": "Naiteiy",

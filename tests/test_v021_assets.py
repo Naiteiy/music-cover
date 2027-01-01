@@ -209,7 +209,7 @@ class AppNameTest(unittest.TestCase):
         build = pkg.get("build", {})
         self.assertEqual(build.get("productName"), "MusicCover Studio")
         self.assertEqual(build.get("appId"), "com.naiteiy.musiccover")
-        # version surfaces must agree (v0.2.7: package.json == web/package.json == backend app_version())
+        # version surfaces must agree (v0.2.8: package.json == web/package.json == backend app_version())
         ver = str(pkg.get("version", ""))
         self.assertRegex(ver, r"^0\.2\.\d+$", f"unexpected package version {ver!r}")
         cfg = _read(REPO / "backend" / "config.py")
@@ -218,7 +218,7 @@ class AppNameTest(unittest.TestCase):
         self.assertEqual(ver, m_ver.group(1), "package.json version must match backend app_version()")
         web_ver = json.loads(_read(REPO / "web" / "package.json")).get("version")
         self.assertEqual(web_ver, ver, "web/package.json version must match package.json")
-        self.assertEqual(ver, "0.2.7", f"v0.2.7 expected package version, got {ver!r}")
+        self.assertEqual(ver, "0.2.8", f"v0.2.8 expected package version, got {ver!r}")
         # favicon/brand used by web UI
         for p in (REPO / "web" / "src" / "components" / "BrandMark.vue", REPO / "web" / "src" / "lib" / "store.ts", REPO / "web" / "src" / "components" / "TopBar.vue"):
             if p.is_file():

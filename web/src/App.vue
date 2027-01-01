@@ -6,6 +6,7 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import SidebarNav from '@/components/SidebarNav.vue'
 import SystemBanner from '@/components/SystemBanner.vue'
 import ToastHost from '@/components/ToastHost.vue'
+import UpdateModal from '@/components/UpdateModal.vue'
 import TopBar from '@/components/TopBar.vue'
 import HomePage from '@/pages/HomePage.vue'
 import NewProjectPage from '@/pages/NewProjectPage.vue'
@@ -18,6 +19,7 @@ import ToolTrainPage from '@/pages/ToolTrainPage.vue'
 import ToolVoicePage from '@/pages/ToolVoicePage.vue'
 import { stopAudition } from '@/lib/audition'
 import { t } from '@/lib/i18n'
+import { bindUpdateProgress, scheduleStartupUpdateCheck } from '@/lib/updater'
 import { closePanel, resetJobCenter, startJobCenter, stopJobCenter } from '@/lib/job-center'
 import {
   app,
@@ -58,6 +60,8 @@ async function onReconnect(): Promise<void> {
   try {
     await bootApp()
     if (app.phase === 'ready') startJobCenter()
+    bindUpdateProgress()
+    scheduleStartupUpdateCheck(600)
   } finally {
     reconnecting.value = false
   }
@@ -90,7 +94,9 @@ onMounted(async () => {
   syncRouteFromHash()
   setDocumentTitle()
   await bootApp()
+  bindUpdateProgress()
   if (app.phase === 'ready') startJobCenter()
+  scheduleStartupUpdateCheck()
 })
 
 onBeforeUnmount(() => {
@@ -109,7 +115,7 @@ onBeforeUnmount(() => {
       <div class="splash-card">
         <BrandMark :size="72" />
         <div class="splash-brand">MusicCover <span>Studio</span></div>
-        <div class="splash-tag">{{ t('本地 AI 翻唱工作台') }} · v{{ app.versions?.app || app.state?.version || '0.2.7' }}</div>
+        <div class="splash-tag">{{ t('本地 AI 翻唱工作台') }} · v{{ app.versions?.app || app.state?.version || '0.2.8' }}</div>
         <div class="splash-loading">
           <span class="spinner" />
           <span>{{ t('正在连接桌面桥接与本地后端…') }}</span>
@@ -126,7 +132,7 @@ onBeforeUnmount(() => {
       <div class="splash-card no-bridge">
         <div class="splash-logo warn"><AppIcon name="alert" :size="32" /></div>
         <div class="splash-brand">{{ t('未连接到桌面应用') }}</div>
-        <div class="splash-tag">{{ t('MusicCover Studio v0.2.7 通过 Electron 桌面端运行；当前页面没有检测到') }} <code class="inline-code">window.musicCover</code> {{ t('桥接。') }}</div>
+        <div class="splash-tag">{{ t('MusicCover Studio v0.2.8 通过 Electron 桌面端运行；当前页面没有检测到') }} <code class="inline-code">window.musicCover</code> {{ t('桥接。') }}</div>
         <div class="no-bridge-help">
           <div class="nb-row">
             <span class="nb-num">1</span>
@@ -184,6 +190,7 @@ onBeforeUnmount(() => {
 
     <ToastHost />
     <ConfirmDialog />
+    <UpdateModal />
   </div>
 </template>
 

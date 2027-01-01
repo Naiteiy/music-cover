@@ -132,13 +132,13 @@ class PackagingStaticTest(unittest.TestCase):
         self.assertIn("Object.freeze", preload)
         self.assertNotIn("exposeInMainWorld('require'", preload)
         self.assertNotIn("exposeInMainWorld('ipcRenderer'", preload)
-        # v0.2 lead ruling: import_model is a submit task ONLY (not a bridge API method): API = 30 = 18 backend (+ project_cover) + 12 native (2027-01-01 hotfix added copy_text).
+        # v0.2 lead ruling: import_model is a submit task ONLY (not a bridge API method): API = 33 = 18 backend (+ project_cover) + 15 native (copy_text + update_check/download/install in v0.2.8).
         for name, txt in (("preload.js", preload), ("main.js", main), ("rpc_server.py", (REPO / "backend" / "rpc_server.py").read_text("utf-8"))):
             self.assertNotRegex(txt, r"""['"]import_model['"]""", f"{name} must not whitelist import_model as an API method")
         rvc = (REPO / "backend" / "rvc.py").read_text("utf-8")
         self.assertIn('"import_model"', rvc, "import_model must stay a registered task in backend/rvc.py TASKS")
         self.assertIn("import_model_task", rvc)
-        # preload exposes exactly the 30 methods: 18 backend (+ project_cover v0.2.4) + 12 native (copy_text added 2027-01-01) (parse only the const arrays, ignoring comments)
+        # preload exposes exactly the 33 methods: 18 backend (+ project_cover v0.2.4) + 15 native (copy_text; v0.2.8 updater) (parse only the const arrays, ignoring comments)
         def _methods(const_name: str) -> list[str]:
             m = re.search(r"const " + const_name + r"\s*=\s*Object\.freeze\(\[(.*?)\]\)", preload, re.S)
             self.assertIsNotNone(m, f"preload: {const_name} block not found")
@@ -147,10 +147,10 @@ class PackagingStaticTest(unittest.TestCase):
         backend = _methods("BACKEND_METHODS")
         native = _methods("NATIVE_METHODS")
         self.assertEqual(len(backend), 18, f"expected 18 backend methods, got {backend}")
-        self.assertEqual(len(native), 12, f"expected 12 native methods, got {native}")
-        self.assertEqual(len(set(backend) | set(native)), 30)
+        self.assertEqual(len(native), 15, f"expected 15 native methods, got {native}")
+        self.assertEqual(len(set(backend) | set(native)), 33)
         self.assertIn("project_cover", backend, "v0.2.4 preload BACKEND_METHODS must include project_cover")
-        for native_name in ("pick_files", "pick_folder", "reveal", "open_workspace", "copy_text", "window_minimize", "window_toggle_maximize",
+        for native_name in ("pick_files", "pick_folder", "reveal", "open_workspace", "copy_text", "update_check", "update_download", "update_install", "window_minimize", "window_toggle_maximize",
                             "window_close", "window_is_maximized", "runtime_info", "run_setup", "setup_status"):
             self.assertIn(native_name, native, f"preload NATIVE_METHODS missing {native_name}")
         self.assertIn("import_model", rvc)

@@ -337,7 +337,7 @@ export const en: Record<string, string> = {
   '首次启动需要探测运行环境与引擎状态，可能需要几秒，请稍候。': 'The first launch checks the runtime and engine status; this may take a few seconds.',
   '混音导出': 'Mix & export',
   '未连接到桌面应用': 'Not connected to the desktop app',
-  'MusicCover Studio v0.2.7 通过 Electron 桌面端运行；当前页面没有检测到': 'MusicCover Studio v0.2.7 runs through the Electron desktop app; this page did not detect the',
+  'MusicCover Studio v0.2.8 通过 Electron 桌面端运行；当前页面没有检测到': 'MusicCover Studio v0.2.7 runs through the Electron desktop app; this page did not detect the',
   '桥接。': 'bridge.',
   '正常使用': 'Normal use',
   '：在仓库根目录执行': ': run',

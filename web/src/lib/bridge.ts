@@ -52,6 +52,9 @@ const METHOD_LABELS: Record<string, string> = {
   runtime_info: t('读取运行环境信息'),
   run_setup: t('启动运行环境安装'),
   setup_status: t('读取安装进度'),
+  update_check: t('检查更新'),
+  update_download: t('下载更新包'),
+  update_install: t('安装更新'),
 }
 
 const METHOD_TIMEOUTS: Record<string, number> = {
@@ -79,6 +82,9 @@ const METHOD_TIMEOUTS: Record<string, number> = {
   runtime_info: 20_000,
   run_setup: 30_000,
   setup_status: 15_000,
+  update_check: 30_000,
+  update_download: 0,
+  update_install: 20_000,
   delete_project: 30_000,
   delete_stem: 30_000,
   set_active_project: 20_000,

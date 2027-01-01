@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url'
 import path from 'node:path'
 
 const root = path.resolve(import.meta.dirname, '..')
-const files = ['common', 'projects', 'voice', 'mixer', 'tools', 'backend']
+const files = ['common', 'projects', 'voice', 'mixer', 'tools', 'update', 'backend']
 const out = { node: process.version, files: {} }
 for (const f of files) {
   const url = pathToFileURL(path.join(root, 'web/src/lib/locales/en', `${f}.ts`)).href
