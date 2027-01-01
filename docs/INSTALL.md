@@ -62,8 +62,8 @@ MusicCover Studio v0.2 由三部分组成：
 ### 3.1 安装包（推荐普通用户）
 
 1. 获取构建产物（**推荐从 GitHub Release v0.2.8 下载 6 个 CI 附件**；也可本地 `npm run dist:mac` 产出，`release/` 不随仓库提交）：
-   - Release v0.2.8 附件（https://github.com/Naiteiy/music-cover/releases/tag/v0.2.8；GitHub 文件名以点代空格）：`MusicCover.Studio-0.2.8-arm64.dmg`、`MusicCover.Studio-0.2.7-arm64.zip`、`MusicCover.Studio-0.2.7-x64.dmg`、`MusicCover.Studio-0.2.7-x64.zip`、`MusicCover.Studio-0.2.7-x64-setup.exe`、`MusicCover.Studio-0.2.7-x64-win.zip`（**精确 bytes/SHA-256 见 [RELEASE_NOTES_v0.2.7.md](RELEASE_NOTES_v0.2.7.md)「下载与校验」**）。
-   - **CI 产物与本地验证包 app 内容一致**（dist 资源以 v0.2.8 构建为准、Info.plist 0.2.8），容器哈希因打包时间戳不同；**下载/校验以 Release 附件为准**。发布前本地验证包（dmg 130,797,754 B/`ad4562f0…` 等）已移出 `release/`（`/tmp/mc-obsolete-release-v027/`）仅历史。
+   - Release v0.2.8 附件（https://github.com/Naiteiy/music-cover/releases/tag/v0.2.8；GitHub 文件名以点代空格）：`MusicCover.Studio-0.2.8-arm64.dmg`、`MusicCover.Studio-0.2.8-arm64.zip`、`MusicCover.Studio-0.2.8-x64.dmg`、`MusicCover.Studio-0.2.8-x64.zip`、`MusicCover.Studio-0.2.8-x64-setup.exe`、`MusicCover.Studio-0.2.8-x64-win.zip`（**精确 bytes/SHA-256 见 [RELEASE_NOTES_v0.2.7.md](RELEASE_NOTES_v0.2.7.md)「下载与校验」**）。
+   - **CI 产物与本地验证包 app 内容一致**（dist 资源以 v0.2.8 构建为准、Info.plist 0.2.8），容器哈希因打包时间戳不同；**下载/校验以 Release 附件为准**；本地 `release/` 不入库。
    - 历史：v0.2.6 Release（6 附件、CI run 52712337146）、v0.2.5 Release（6 附件、CI run 52660737328）、v0.2.3 Release（6 附件、CI run 52429843988）与 v0.2.2 Release（6 附件、CI run 52319847533）仍保留在 Releases；旧本地包仅历史记录。
 2. 双击 dmg → 把 **MusicCover Studio** 拖到「应用程序」→ 推出 dmg。
 3. **首次打开（未签名构建）**：系统可能提示「无法验证开发者」或直接拦截：

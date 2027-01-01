@@ -40,16 +40,16 @@
     { key: 'x64-win-zip', re: /-x64-win\.zip$/i }
   ];
   var SHA_FALLBACK = {
-    'arm64-dmg': '28bfc763833781f4c62c6fd516e4ce2b3cce294895172f8d9f6bf9882a3b0d59',
-    'arm64-zip': 'c706c5ec8807a222cae452c3e7e737f012b2b2f22f1be76f392348c4d3a700c4',
-    'x64-dmg': 'd1cfc72aacba68bec7cd85568d6180872c54e61c9f12df07f53d0adfcc51581f',
-    'x64-zip': '2e67c98932fb4603dd8beea0745a0a0bfd615536308f9e3b59c9965074a7601a',
-    'x64-setup': '46f53e728956c16b560c80ba866b25e0d8d8722eebf142212292d137f10f11ca',
-    'x64-win-zip': 'a04a68c46e0c23c38cc645a3d9b5f999db6978b5870ab8e264c2772c7e7e8328'
+    'arm64-dmg': '5abd018c82b7c902e17e39da7c1b194405831cdb14601246d8c32e9026ec7450',
+    'arm64-zip': 'fe45571744574b090693fc0765a03765c1d69c19376c545b7e1ac2e80a0a174d',
+    'x64-dmg': '11bdb9493b12ad2dbea259dcec6e1f1078b7f3bd86dde989e12dac887ad05a5a',
+    'x64-zip': 'a87a40a575b9149c7a896d0659dee0cfe45c7d286eba7e846c834571a6add295',
+    'x64-setup': '2396b29f608db11ce13434671854f00a993206a4232f5366888b79e9ec9bf515',
+    'x64-win-zip': 'caa66c8d66261c531ac5722009fc4c36e586dcb08e4180249d5956316ce11c13'
   };
   var shaMap = Object.assign({}, SHA_FALLBACK);
   var assetUrls = {};
-  var latestVersion = 'v0.2.7';
+  var latestVersion = 'v0.2.8';
 
   function fmtMiB(bytes) {
     if (!bytes && bytes !== 0) return '';
@@ -111,7 +111,7 @@
         // (fallback: releases/latest when the API is unavailable or asset names change).
         document.documentElement.dataset.latest = ver;
       })
-      .catch(function () { clearTimeout(timer); /* keep static v0.2.7 values + latest-release links */ });
+      .catch(function () { clearTimeout(timer); /* keep static v0.2.8 values + latest-release links */ });
   }
 
   /* ----------------------------------------------------------------------

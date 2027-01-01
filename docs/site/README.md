@@ -47,5 +47,6 @@ docs/
 - **2026-12-30 · 初版上线**（`02e143a`）：`docs/index.html` + `docs/site/*` + `.nojekyll`；页面在 GitHub Pages 上线（`main /docs`）。
 - **2026-12-30 · 用户反馈修订**（`682edac`/`42716c9`/`35e59c4`/`1cd78cd`）：去掉 FEATURES 完整功能模块；LOCAL-FIRST 本地优先移到「预览」下方；所有下载入口滚动到本页下载区并移除右上角下载按钮；hero 去掉 EQ/±24 dB 卖点卡（保留本地处理 + 全流程）；统计改为 100% 本地 / 4 步 / 2 种语言 / 41 张截图；界面区去掉「真实 / 概念图」强调并调整图库；Intel/Windows 徽标只保留「CI 构建」；hero 增加「下载 Windows 版」按钮；导航「为什么→简介」「界面→预览」。
 - **2026-12-30 · README 官网链接**（`bc5be82`/`086c8c6`，用户随后微调 `8789abd`）：`README.md` / `README.en.md` 开头简介与快速入口加入**官网（GitHub Pages）** 链接。
+- **2027-01-02 · v0.2.8 回填**：页面版本/6 附件大小与 SHA-256/`SHA_FALLBACK` 更新为 v0.2.8；FAQ 新增「应用内更新/强制升级/一键升级」；下载区加应用内更新说明；截图 41 → 43（新增 `42-update-modal` / `43-settings-update`，重拍 `11-settings` / `37-settings-en`）；`og:image` 不变。
 - **2026-12-30 · 下载跳转修复**（`3c26de1`/`331b164`/`6c2f1fc`）：点击下载入口直接滚动到**对应平台下载卡**（Windows 按钮 → `#dl-win-x64` Windows 卡、macOS 按钮 → `#dl-mac-arm64`、Intel 快捷 → `#dl-mac-x64`；导航/CTA/页脚 → 当前设备卡），带高亮、hash 同步（`/#dl-win-x64` 可直达）、原生平滑滚动 + 1.1s 瞬时兜底，并在跳转前确保下载区 reveal 已显现。
 

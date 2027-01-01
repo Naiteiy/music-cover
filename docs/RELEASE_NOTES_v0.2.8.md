@@ -1,6 +1,6 @@
 # MusicCover Studio v0.2.8 更新日志（2027-01-02）
 
-> ✅ **已发布 v0.2.8（2027-01-02）**：GitHub Release → **https://github.com/Naiteiy/music-cover/releases/tag/v0.2.8**；tag `v0.2.8` → `__TAG_COMMIT__`（annotated tag object `__TAG_OBJECT__`）；CI run `__CI_RUN__`（__CI_SUMMARY__）；6 附件；__RELEASE_META__。
+> ✅ **已发布 v0.2.8（2027-01-02）**：GitHub Release → **https://github.com/Naiteiy/music-cover/releases/tag/v0.2.8**；tag `v0.2.8` → `e70cc62`（annotated tag object `9ed0c9ae…`）；CI run `53165595678`（Windows 16:24:56–16:28:25Z / 3m29s；macOS 16:24:58–16:33:23Z / 8m25s；Publish 16:33:26–16:34:05Z / 39s）；6 附件；Release id 506668081 · publishedAt 2027-01-01T16:34:03Z（本地 2027-01-02 00:34:03）· Latest / 非 draft / 非 prerelease。
 >
 > **关联 GitHub issue #1**：v0.2.3 修复（安装/修复运行环境含模型 + 下载鲁棒性/国内镜像）继续保留；本次发布说明/提交写 **`Refs #1`（不自动关闭 issue）**，issue 保持 **open**。
 >
@@ -12,25 +12,32 @@ v0.2.8 让应用可以自己检查并升级到新的 GitHub Release：启动时�
 
 ## 下载与校验（GitHub Release v0.2.8 的 6 个 CI 附件）
 
-> 由 GitHub Actions 在 tag `v0.2.8` 上构建并发布：__CI_LINK__（__CI_SUMMARY__）。
+> 由 GitHub Actions 在 tag `v0.2.8` 上构建并发布：[运行记录 53165595678](https://github.com/Naiteiy/music-cover/actions/runs/53165595678)（Windows 16:24:56–16:28:25Z / 3m29s；macOS 16:24:58–16:33:23Z / 8m25s；Publish 16:33:26–16:34:05Z / 39s）。
 >
 > ⚠️ **应用内更新要求先安装 v0.2.8**：v0.2.7 及更早版本无更新器，不会自动升级到 v0.2.8；请先下载本页附件手动安装一次，之后即可在应用内自动/一键升级。
 
 | 附件（GitHub Release 文件名） | 大小（bytes） | SHA-256 |
 |---|---|---|
-| `MusicCover.Studio-0.2.8-arm64.dmg` | __ARM64_DMG_SIZE__ | `__ARM64_DMG_SHA__` |
-| `MusicCover.Studio-0.2.8-arm64.zip` | __ARM64_ZIP_SIZE__ | `__ARM64_ZIP_SHA__` |
-| `MusicCover.Studio-0.2.8-x64.dmg` | __X64_DMG_SIZE__ | `__X64_DMG_SHA__` |
-| `MusicCover.Studio-0.2.8-x64.zip` | __X64_ZIP_SIZE__ | `__X64_ZIP_SHA__` |
-| `MusicCover.Studio-0.2.8-x64-setup.exe` | __X64_SETUP_SIZE__ | `__X64_SETUP_SHA__` |
-| `MusicCover.Studio-0.2.8-x64-win.zip` | __X64_WIN_ZIP_SIZE__ | `__X64_WIN_ZIP_SHA__` |
+| `MusicCover.Studio-0.2.8-arm64.dmg` | 131,985,331 | `5abd018c82b7c902e17e39da7c1b194405831cdb14601246d8c32e9026ec7450` |
+| `MusicCover.Studio-0.2.8-arm64.zip` | 117,957,797 | `fe45571744574b090693fc0765a03765c1d69c19376c545b7e1ac2e80a0a174d` |
+| `MusicCover.Studio-0.2.8-x64.dmg` | 139,319,116 | `11bdb9493b12ad2dbea259dcec6e1f1078b7f3bd86dde989e12dac887ad05a5a` |
+| `MusicCover.Studio-0.2.8-x64.zip` | 123,883,120 | `a87a40a575b9149c7a896d0659dee0cfe45c7d286eba7e846c834571a6add295` |
+| `MusicCover.Studio-0.2.8-x64-setup.exe` | 122,016,998 | `2396b29f608db11ce13434671854f00a993206a4232f5366888b79e9ec9bf515` |
+| `MusicCover.Studio-0.2.8-x64-win.zip` | 154,103,324 | `caa66c8d66261c531ac5722009fc4c36e586dcb08e4180249d5956316ce11c13` |
 
 > 校验示例（macOS）：`shasum -a 256 ~/Downloads/MusicCover.Studio-0.2.8-arm64.dmg`；Windows PowerShell：`Get-FileHash .\MusicCover.Studio-0.2.8-x64-setup.exe -Algorithm SHA256`。以上 6 项来自 GitHub Release v0.2.8 附件的 `digest`/大小（GitHub 自动将文件名中的空格规范为点号）。
 > **x64 macOS 与 Windows 产物由 CI 构建、未实机运行验证**；应用内自动升级在 macOS arm64 上已用临时目标副本完成 0.2.7→0.2.8 全流程验证；Windows 自动替换（`-x64-win.zip`）仅 CI 构建/静态测试层验证（未实机）。
 
 ### 发布后本机验证（v0.2.8）
 
-__CI_SMOKE__
+发布后本机核验（2027-01-02）：
+
+- **6 附件**：GitHub Release API 返回的 `digest`（SHA-256）与大小与上表逐项一致；`/releases/latest` 返回 `v0.2.8`（6 附件 / 非 draft / 非 prerelease / Latest）。
+- **本机 0.2.8 构建**：`web/dist` = `index-Wk12qpGC.js`（689,313 B）/`style-CLF0CzpK.css`（157,957 B）；Info.plist `0.2.8`；`codesign --verify --deep --strict` 通过；已安装到 `/Applications`。
+- **真实更新检测**：安装版 0.2.8 对真实 `https://api.github.com/repos/Naiteiy/music-cover/releases/latest` 手动检查返回「已是最新版本 v0.2.8」；以 `MC_UPDATE_CURRENT_VERSION=0.2.7` 触发时强制弹窗正确显示 `v0.2.7 → v0.2.8`、**真实 Release 更新日志**、更新包名/大小/SHA-256。
+- **完整一键升级流程**：下载（进度）→ SHA-256 校验 → 解压 → Info.plist 版本 + `codesign --verify --deep --strict` → helper 等旧进程退出→替换 0.2.7 目标副本→重启钩子；已在同一构建/同一代码路径用本地 mock feed + 同规格 0.2.8 zip 端到端验证（`0.2.7 → 0.2.8`、helper log `swapped app ok`、目标 Info.plist 0.2.8、无残留备份）。
+- **网络说明**：本机测试网络对 GitHub 资产 CDN（`release-assets.githubusercontent.com`）限速约 30 KB/s，真实 118 MB 资产未在本机跑完下载（API asset URL 本身可用 206；正常用户网络不受此限）；真实 Release 的检测/更新日志/资产选择已实测，下载与替换代码路径由上述 mock 全流程与真实 feed 组合覆盖。
+
 
 ## 更新日志
 
@@ -86,4 +93,4 @@ MIT License（[LICENSE](https://github.com/Naiteiy/music-cover/blob/main/LICENSE
 
 ---
 
-*发布信息：MusicCover Studio v0.2.8 于 2027-01-02 发布（tag `v0.2.8` → `__TAG_COMMIT__`；annotated tag object `__TAG_OBJECT__`；CI run `__CI_RUN__`；Release 6 附件；Latest / 非 draft / 非 prerelease）；关联 issue #1（`Refs #1`，不自动关闭，待反馈后由维护者关闭）。*
+*发布信息：MusicCover Studio v0.2.8 于 2027-01-02 发布（tag `v0.2.8` → `e70cc62`；annotated tag object `9ed0c9ae…`；CI run `53165595678`；Release 6 附件；Latest / 非 draft / 非 prerelease）；关联 issue #1（`Refs #1`，不自动关闭，待反馈后由维护者关闭）。*
