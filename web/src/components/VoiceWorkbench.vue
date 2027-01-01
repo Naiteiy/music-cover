@@ -27,6 +27,7 @@ import {
   toggleStemAudition,
 } from '@/lib/audition'
 import { call } from '@/lib/bridge'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { t, tm } from '@/lib/i18n'
 import { routePath } from '@/lib/router'
 import { confirmDialog } from '@/lib/confirm'
@@ -798,12 +799,8 @@ async function revealPath(path: string): Promise<void> {
 }
 
 async function copyResultPath(path: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(path)
-    toast.success(t('已复制路径'))
-  } catch {
-    toast.warning(t('复制失败，请手动选择路径文本复制'))
-  }
+  if (await copyTextToClipboard(path)) toast.success(t('已复制路径'))
+  else toast.warning(t('复制失败，请手动选择路径文本复制'))
 }
 
 function removeResult(path: string): void {

@@ -17,6 +17,7 @@ import JobProgress from './JobProgress.vue'
 import SubTabs from './SubTabs.vue'
 import Waveform from './Waveform.vue'
 import { call } from '@/lib/bridge'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { confirmDialog } from '@/lib/confirm'
 import { buildFileTrackInputs, buildProjectTrackInputs } from '@/lib/mix-inputs'
 import { useMixerEngine, type MixerTrack } from '@/lib/mixer-engine'
@@ -732,12 +733,8 @@ async function onReveal(): Promise<void> {
 async function copyPath(): Promise<void> {
   const target = exportResult.value?.path || exportResult.value?.rel || ''
   if (!target) return
-  try {
-    await navigator.clipboard.writeText(target)
-    toast.success(t('已复制路径'))
-  } catch {
-    toast.warning(t('复制失败，请手动选择路径文本复制'))
-  }
+  if (await copyTextToClipboard(target)) toast.success(t('已复制路径'))
+  else toast.warning(t('复制失败，请手动选择路径文本复制'))
 }
 
 onMounted(() => {

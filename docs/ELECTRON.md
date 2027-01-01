@@ -156,13 +156,14 @@ window.musicCover = {
 
 > 任务型能力（`import`、`separate`、`convert`、`convert_file`、`train`、`preview_checkpoints`、`export_mix`、`import_model`、`download_deps`）一律通过 `submit(task, params)` 提交，**不是桥接方法**。
 
-### 4.2 原生方法（11；主进程实现）
+### 4.2 原生方法（12；主进程实现）
 
 | 方法 | 行为 / 返回 | 校验与说明 |
 |---|---|---|
 | `pick_files(kind?)` | 打开原生多选对话框；**选中文件复制到 `<data_dir>/uploads/picked_<ts>_<rand>/<原名>`**（重名自动 `-1` 后缀）并返回这些 workspace 内路径；取消返回 `[]` | `kind`: `"audio"`（默认：mp3/wav/flac/m4a/aac/ogg/opus/wma/ncm/mp4/mkv/mov/webm）、`"model"`（pth/index + 音频参考）、`"any"`（所有文件）；未知 kind → reject；复制中途失败会清理本次 staging 目录；单个文件不存在/不可读 → reject |
 | `pick_folder()` | 原生目录选择；返回本机路径或 `null` | 返回的宿主路径不保证在 workspace 内（备用；受限后端接口不接受） |
-| `reveal(path)` | `shell.showItemInFolder`；返回 boolean | 仅允许位于 `data_dir` 或 `engines_dir` 内且**已存在**的路径；否则 `false`（不抛错） |
+| `reveal(path)` | `shell.showItemInFolder`；返回 boolean | 仅允许位于 `data_dir` 或 `engines_dir` 内且**已存在**的路径；否则 `false`（不抛错）。判定同时支持词法路径与 `realpath`（`workspace`/`engines` 为软链、后端返回真实路径时仍可用，仍拒绝根外路径）；`path` 可为绝对路径，或相对工作区/项目目录的路径（如 `exports/mix_x.wav`） |
+| `copy_text(text)` | 写入系统剪贴板（`clipboard.writeText`）；返回 `true` | 仅接受非空字符串。前端 `copyTextToClipboard()` 优先用原生剪贴板，失败再回退 Web `navigator.clipboard` / `execCommand`，修复打包环境下「复制路径」失败 |
 | `open_workspace()` | 在 Finder/资源管理器打开 `data_dir`；返回 boolean | 自动创建目录；`shell.openPath` 成功为 `true` |
 | `window_minimize()` | 最小化；返回 `true` | 无参数 |
 | `window_toggle_maximize()` | 切换最大化；返回**切换后的** `win.isMaximized()` boolean | 前端可直接用返回值更新图标 |
@@ -171,6 +172,10 @@ window.musicCover = {
 | `runtime_info()` | `{python_found, python, app_dir, data_dir, engines_dir, setup_script, platform}` | 每次实时探测（1.5s 缓存） |
 | `run_setup()` | 启动运行环境安装；`{started: true}` 或 `{started:false, message}` | 防重入；找不到脚本返回 `{started:false,message}`；先停旧 RPC；非交互（stdin ignore）；**v0.2.3 起固定带模型**：Windows `powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File setup_windows.ps1 -EnginesDir <dir> -Yes -WithModels`；mac/linux `bash setup_macos.sh --engines-dir <dir> --yes --with-models`（QA `--setup-args` extra 仍追加在固定参数后；v0.2.2 及以前不含模型参数） |
 | `setup_status()` | `{state: "idle"|"running"|"done"|"error", tail: string}` | tail 去 ANSI、UTF-8、≤16000 字符；日志文件 `<userData>/logs/setup.log`（每次 run_setup 截断重写）；退出码 0→done，非 0→error；结束后清 Python 缓存，下次 RPC 惰性重启 |
+
+> **2027-01-01 热修复回归测试**（软链 workspace 下的 `reveal` / `copy_path`）：
+> `node tests/unit_path_guard.js`、`node tests/unit_clipboard.test.mjs`；
+> Electron QA：`tests/electron_reveal_copy.js`（`MC_REVEAL_DRY=1` 时跳过实际激活 Finder；用 `--data-dir` 指向软链目录可复现原故障）。
 
 ### 4.3 QA 专用全局（仅 `--test-js` / `--screenshot` / `--qa` 模式挂载）
 

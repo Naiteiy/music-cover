@@ -12,13 +12,14 @@
  *
  * 完整说明见 docs/ELECTRON.md。
  */
-const { app, BrowserWindow, Menu, dialog, ipcMain, session, shell } = require('electron')
+const { app, BrowserWindow, Menu, dialog, ipcMain, session, shell, clipboard } = require('electron')
 const { spawn, spawnSync } = require('node:child_process')
 const fs = require('node:fs')
 const fsp = require('node:fs/promises')
 const os = require('node:os')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
+const { isInsideDir, revealCandidates } = require('./path_guard')
 
 const APP_NAME = 'MusicCover Studio'
 const APP_ID = 'com.naiteiy.musiccover'
@@ -43,7 +44,7 @@ const BACKEND_METHODS = new Set([
   'project_cover',
 ])
 const NATIVE_METHODS = new Set([
-  'pick_files', 'pick_folder', 'reveal', 'open_workspace',
+  'pick_files', 'pick_folder', 'reveal', 'open_workspace', 'copy_text',
   'window_minimize', 'window_toggle_maximize', 'window_close', 'window_is_maximized',
   'runtime_info', 'run_setup', 'setup_status',
 ])
@@ -856,11 +857,6 @@ function sanitizeFileName(name) {
   return n
 }
 
-function isInsideDir(target, root) {
-  const rel = path.relative(path.resolve(root), path.resolve(target))
-  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel))
-}
-
 /** 把对话框选中的本机文件复制到 WORKSPACE/uploads/picked_<ts>_<rand>/<原名>，返回工作区内路径。 */
 async function stagePickedFiles(filePaths) {
   if (!filePaths || filePaths.length === 0) return []
@@ -936,15 +932,27 @@ async function handlePickFolder() {
 async function handleReveal(args) {
   const raw = args[0]
   if (typeof raw !== 'string' || !raw.trim()) throw new Error('reveal 需要文件路径')
-  const target = path.resolve(expandPath(raw))
-  if (!isInsideDir(target, DATA_DIR) && !isInsideDir(target, ENGINES_DIR)) return false
-  if (!fs.existsSync(target)) return false
-  try {
-    shell.showItemInFolder(target)
-    return true
-  } catch (_err) {
-    return false
+  const candidates = revealCandidates(expandPath(raw), DATA_DIR)
+  for (const target of candidates) {
+    // Accept paths inside DATA_DIR / ENGINES_DIR either lexically or via realpath
+    // (the workspace/engines dirs may be symlinks; the Python backend returns real paths).
+    if (!isInsideDir(target, DATA_DIR) && !isInsideDir(target, ENGINES_DIR)) continue
+    try {
+      // QA hook: automated tests can skip actually activating Finder.
+      if (process.env.MC_REVEAL_DRY !== '1') shell.showItemInFolder(target)
+      return true
+    } catch (_err) {
+      return false
+    }
   }
+  return false
+}
+
+async function handleCopyText(args) {
+  const text = args[0]
+  if (typeof text !== 'string' || !text) throw new Error('copy_text 需要文本')
+  clipboard.writeText(text)
+  return true
 }
 
 async function handleOpenWorkspace() {
@@ -965,6 +973,8 @@ async function dispatchNative(method, args) {
       return handlePickFolder()
     case 'reveal':
       return handleReveal(args)
+    case 'copy_text':
+      return handleCopyText(args)
     case 'open_workspace':
       return handleOpenWorkspace()
     case 'window_minimize': {

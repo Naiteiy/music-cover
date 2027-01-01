@@ -16,6 +16,7 @@ import {
   setupManualCommand,
 } from '@/lib/store'
 import { toast } from '@/lib/toast'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { formatTimeAgo } from '@/lib/format'
 
 const props = withDefaults(defineProps<{ variant?: 'onboarding' | 'settings' }>(), { variant: 'settings' })
@@ -72,21 +73,16 @@ async function onRecheck(): Promise<void> {
 }
 
 async function copyPath(text: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text)
-    toast.success(t('已复制路径'))
-  } catch {
-    toast.warning(t('复制失败，请手动选择路径文本复制'))
-  }
+  if (await copyTextToClipboard(text)) toast.success(t('已复制路径'))
+  else toast.warning(t('复制失败，请手动选择路径文本复制'))
 }
 
 async function onCopy(): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(setupManualCommand.value)
+  if (await copyTextToClipboard(setupManualCommand.value)) {
     copied.value = true
     toast.success(t('已复制安装命令'))
     window.setTimeout(() => (copied.value = false), 1800)
-  } catch {
+  } else {
     toast.warning(t('复制失败，请手动选择命令文本复制'))
   }
 }

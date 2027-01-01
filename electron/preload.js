@@ -43,6 +43,7 @@ const NATIVE_METHODS = Object.freeze([
   'pick_folder',
   'reveal',
   'open_workspace',
+  'copy_text',
   'window_minimize',
   'window_toggle_maximize',
   'window_close',

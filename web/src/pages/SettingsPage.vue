@@ -10,6 +10,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import RuntimeSetupCard from '@/components/RuntimeSetupCard.vue'
 import { call } from '@/lib/bridge'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { t, tm } from '@/lib/i18n'
 import { confirmDialog } from '@/lib/confirm'
 import { depsForModule, engineIssues } from '@/lib/derived'
@@ -125,12 +126,8 @@ async function onOpenWorkspace(): Promise<void> {
 }
 
 async function copyText(text: string, what: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text)
-    toast.success(t('已复制{what}', { what }))
-  } catch {
-    toast.warning(t('复制失败，请手动选择文本复制'))
-  }
+  if (await copyTextToClipboard(text)) toast.success(t('已复制{what}', { what }))
+  else toast.warning(t('复制失败，请手动选择文本复制'))
 }
 
 /* ------------------------------------------------------------ deps download */
